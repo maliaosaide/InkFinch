@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- InkFinch 墨雀 — adaptive foreground. White finch, eye cut out; content fits the 66dp safe circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M79.76 49.94 C77.24 51.34 74.16 52.46 71.64 53.3 C70.24 54.42 68.56 55.54 67.16 57.22 C65.2 59.74 63.8 63.38 62.4 65.62 C59.32 69.26 54.56 70.94 48.68 70.66 C44.48 70.66 41.12 68.7 39.16 65.62 C36.64 68.98 32.72 72.06 28.24 74.3 C33.84 68.42 38.88 61.7 41.4 56.1 C41.68 54.98 42.52 53.3 43.36 51.06 C44.76 45.46 47.84 40.42 52.32 37.34 C55.96 34.82 60.72 33.7 64.92 35.38 C68.84 37.06 71.08 40.7 71.36 43.78 C74.16 45.46 77.24 47.7 79.76 49.94 Z M65.48 47.42 A2.66 2.66 0 1 0 65.48 42.1 A2.66 2.66 0 1 0 65.48 47.42 Z" />
+</vector>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>InkFinch 墨雀 · 服务端</title>
+<link rel="icon" type="image/svg+xml" href="/static/inkfinch.svg">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="settings">
+<div class="wrap">
+  <h1>服务端</h1>
+  <div class="back"><a id="backBoard" href="/">← 看板</a> · <a id="backSettings" href="/settings">设置</a></div>
+
+  <div class="card">
+    <h2>状态</h2>
+    <div class="kv">版本 <span id="ver">–</span> · PID <span id="pid">–</span> · 已运行 <span id="uptime">–</span></div>
+    <div class="kv">launchd：<span id="launchd">–</span></div>
+    <div class="kv">端口 <span id="port">–</span> · token 指纹 <span id="fp" class="mono">–</span> · 手机轮询 <span id="poll">–</span> 秒</div>
+  </div>
+
+  <div class="card">
+    <h2>地址</h2>
+    <div class="hint">手机配对页填 http://地址:端口；下面的看板链接带 token，别外发。</div>
+    <div id="addrs"></div>
+  </div>
+
+  <div class="card">
+    <h2>配对</h2>
+    <div class="kv" id="pairState">读取中…</div>
+    <div class="code" id="pairCode"></div>
+    <button class="btn solid" id="pairStart">开启配对</button>
+    <button class="btn" id="pairCancel">关闭配对</button>
+    <div class="hint">开启后在手机 App 的配对页输入六位码，5 分钟内有效。</div>
+  </div>
+
+  <div class="card">
+    <h2>控制</h2>
+    <div class="hint">重启：页面断开几秒后恢复（launchd KeepAlive 兜底）。停止：服务本身关掉，网页也就打不开，只能回 Mac 用 <span class="mono">bash scripts/install-server.sh</span> 再启动。</div>
+    <button class="btn" id="restart">重启服务</button>
+    <button class="btn" id="stop">停止服务</button>
+    <div class="hint" id="ctlMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>日志</h2>
+    <div class="row"><button class="btn" id="logRefresh">刷新</button><span class="hint" id="logHint"></span></div>
+    <div class="hint">stdout</div>
+    <pre class="log" id="logOut">加载中…</pre>
+    <div class="hint">stderr</div>
+    <pre class="log" id="logErr">加载中…</pre>
+  </div>
+</div>
+<script src="/static/server.js"></script>
+</body>
+</html>

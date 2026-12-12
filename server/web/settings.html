@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>InkFinch 墨雀 · 设置</title>
+<link rel="icon" type="image/svg+xml" href="/static/inkfinch.svg">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="settings">
+<div class="wrap">
+  <h1>设置</h1>
+  <div class="back"><a id="back" href="/">← 返回看板</a></div>
+
+  <div class="card">
+    <h2>连接</h2>
+    <div class="kv">服务器：<span id="origin" class="mono"></span></div>
+    <div class="kv">版本：<span id="ver"></span> · token 指纹：<span id="fp" class="mono"></span></div>
+    <div class="kv">手机轮询间隔：每 <span id="poll">–</span> 秒</div>
+    <div class="kv">服务端：<a id="consoleLink" href="/server">控制台（状态 / 地址 / 配对 / 重启 / 日志）→</a></div>
+    <div class="hint">token 是这个局域网里唯一的凭据，完整值不会显示在页面上。</div>
+  </div>
+
+  <div class="card">
+    <h2>服务器地址</h2>
+    <div class="hint">只改这台手机连的哪台 Mac。改完会先拿现有 token 试连，不通就清掉 token 跳配对页。</div>
+    <input id="serverInput" class="mono" style="width:100%;font-size:16px;padding:7px;border:2px solid #000;margin-top:8px">
+    <button class="btn" id="serverSave">保存并重连</button>
+    <div class="hint" id="serverMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>配对</h2>
+    <div class="kv" id="pairState">读取中…</div>
+    <div class="code" id="pairCode"></div>
+    <div class="hint" id="pairHint">开启后，在手机 App 的配对页（扫描局域网或手填地址）输入这个六位码，5 分钟内有效。</div>
+    <button class="btn solid" id="pairStart">开启配对</button>
+    <button class="btn" id="pairCancel">关闭配对</button>
+  </div>
+
+  <div class="card">
+    <h2>轮询间隔</h2>
+    <div class="hint">手机端多久拉一次状态，5–120 秒。间隔越短越不漏短回合，越费电。</div>
+    <input type="number" id="pollInput" min="5" max="120" step="5" value="20">
+    <button class="btn" id="pollSave">保存</button>
+    <div class="hint" id="pollMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>本机（手机 App 内）</h2>
+    <div class="hint">在手机 App 里打开这一页时，点下面按钮会回到 App 自带的配对页，可以扫描局域网、重新输码。</div>
+    <a class="btn" href="agentdesk://pair">在手机上重新配对</a>
+  </div>
+</div>
+<script src="/static/settings.js"></script>
+</body>
+</html>
