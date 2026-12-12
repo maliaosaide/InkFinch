@@ -23,11 +23,14 @@ class SessionTests(unittest.TestCase):
         self.start = time.strftime('%a %b %d %H:%M:%S %Y', time.gmtime(time.time() - 60))
         self.processes = []
         self.enterContext(patch.object(collect, 'HOME', self.home))
-        self.enterContext(patch.object(collect, '_pane_map', return_value={}))
+        self.panes = {}
         self.enterContext(patch.object(collect, '_cwd_of', return_value=self.cwd))
-        self.enterContext(patch.object(collect.subprocess, 'run', side_effect=self.ps))
+        self.enterContext(patch.object(collect.subprocess, 'run', side_effect=self.command))
 
-    def ps(self, args, **kwargs):
+    def command(self, args, **kwargs):
+        if args[0] == 'tmux':
+            self.assertEqual(args[3], 'list-panes')
+            return SimpleNamespace(stdout=self.panes.get(args[2], ''))
         self.assertEqual(args[0], 'ps')
         self.assertIn('lstart=', args[-1])
         lines = [f'{pid} {tty} {self.start} {cmd}' for pid, tty, cmd in self.processes]
@@ -79,6 +82,36 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(latest['ttys001']['detail'], 'after clear')
         self.assertEqual(latest['ttys002']['detail'], 'second')
         self.assertEqual(latest['ttys003']['detail'], '')
+
+    def test_closed_continuity_terminals_disappear_until_reattached(self):
+        self.processes = [(11, 'ttys000', 'claude'), (12, 'ttys002', 'claude'), (13, 'ttys003', 'claude')]
+        for pid, _, _ in self.processes:
+            self.register(pid, str(uuid4()))
+        tmux = self.root / 'session-continuity' / 'runtime' / 'tmux'
+        tmux.mkdir(parents=True)
+        first, second = tmux / 'first.sock', tmux / 'second.sock'
+        first.touch()
+        second.touch()
+        self.panes[str(first)] = '/dev/ttys000|%0|11|0\n'
+        self.panes[str(second)] = '/dev/ttys003|%0|13|0\n'
+        view = self.enterContext(patch.object(collect, '_pane_view', return_value=('', '', False)))
+        self.assertEqual(set(self.rows()), {'ttys002'})
+        view.assert_not_called()
+
+        self.panes[str(first)] = '/dev/ttys000|%0|11|1\n'
+        self.assertEqual(set(self.rows()), {'ttys000', 'ttys002'})
+        view.assert_called_once_with(str(first), '%0')
+        self.panes[str(second)] = '/dev/ttys003|%0|13|\n'
+        self.assertEqual(len(self.rows()), 3)  # 无法确认连接数时不隐藏
+
+    def test_detached_personal_tmux_remains_visible(self):
+        self.processes = [(11, 'ttys001', 'claude')]
+        self.register(11, str(uuid4()))
+        self.enterContext(patch.object(collect.os.path, 'exists', return_value=True))
+        default = f'/tmp/tmux-{collect.os.getuid()}/default'
+        self.panes[default] = '/dev/ttys001|%1|11|0\n'
+        self.enterContext(patch.object(collect, '_pane_view', return_value=('live', 'live', False)))
+        self.assertEqual(self.rows()['ttys001']['pane'], 'live')
 
     def test_process_identity_and_non_claude_isolation(self):
         self.processes = [(11, '??', '/path/to/versioned-cli'), (12, 'ttys002', 'codex'),

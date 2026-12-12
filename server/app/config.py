@@ -18,7 +18,7 @@ CONFIG = APP_DIR / "config.json"
 PAIR_FILE = APP_DIR / "pair.json"
 STATE_DIR = APP_DIR / "state"
 
-VERSION = "0.5.3"
+VERSION = "0.5.4"
 
 
 def load_config():

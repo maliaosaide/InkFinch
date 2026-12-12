@@ -123,19 +123,27 @@ def _pane_map():
     default = f"/tmp/tmux-{os.getuid()}/default"
     if os.path.exists(default):
         socks.append(default)
-    m = {}
+    panes, detached = {}, set()
     for sock in socks:
         try:
             out = subprocess.run(["tmux", "-S", sock, "list-panes", "-a", "-F",
-                                  "#{pane_tty}|#{pane_id}"],
+                                  "#{pane_tty}|#{pane_id}|#{pane_pid}|#{session_attached}"],
                                  capture_output=True, text=True, timeout=5).stdout
         except Exception:
             continue
         for line in out.splitlines():
-            if "|" in line:
-                tty, pane = line.split("|", 1)
-                m[os.path.basename(tty)] = (sock, pane)
-    return m
+            fields = line.split("|")
+            if len(fields) != 4:
+                continue
+            tty, pane, pid, clients = fields
+            tty = os.path.basename(tty)
+            # Claude Code 关窗后仍会托管进程。只认私有 tmux 明确报告的零连接，
+            # 不把用户主动放到普通 tmux 后台的任务当成已关闭。
+            if sock != default and clients == "0":
+                detached.add((tty, pid))
+            else:
+                panes[tty] = (sock, pane)
+    return panes, detached
 
 
 _PANE_NOISE = ("─", "bypass permissions", "esc to interrupt", "Tip:", "shift+tab",
@@ -388,10 +396,13 @@ def _legacy_transcript(agent):
 def scan():
     now = time.time()
     rows = []
-    pmap = _pane_map()
+    pmap, detached = _pane_map()
 
     for agent in sorted(_ps_agents(), key=lambda a: a.started):
         kind, tty, cwd = agent.kind, agent.tty, agent.cwd
+        # 终端号会复用，且同一窗格可能同时链接到有连接的会话。
+        if (tty, agent.pid) in detached and tty not in pmap:
+            continue
         entry = {"id": f"{kind}:{agent.pid}:{agent.started}",
                  "kind": kind.upper() if kind != "claude" else "CC",
                  "tty": tty, "cwd": cwd, "title": Path(cwd).name or tty,
