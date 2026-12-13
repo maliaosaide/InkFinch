@@ -15,7 +15,7 @@ Mac 通知需要运行 [InkFinch.app](../macos/README.md)，安装位置为 `~/A
 
 ## VS Code
 
-下载 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/inkfinch.terminal-focus-0.0.1.vsix)。在 VS Code 的扩展面板菜单中选择「从 VSIX 安装」，选中下载的文件。扩展声明支持 VS Code `^1.150.0`，只在本地窗口启用；首次跳转可能需要确认打开扩展链接。
+下载 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/inkfinch.terminal-focus-0.0.1.vsix)。在 VS Code 的扩展面板菜单中选择「从 VSIX 安装」，选中下载的文件。扩展声明支持 VS Code `^1.150.0`，只在本地窗口启用；首次跳转可能需要确认打开扩展链接。
 
 ```bash
 python3 scripts/build-vscode-extension.py
@@ -26,7 +26,7 @@ node --test tools/vscode/test/*.test.js
 
 ## pi CLI
 
-下载 [inkfinch.ts](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/inkfinch.ts)，或使用[仓库里的文件](pi/inkfinch.ts)。将这一个文件放入 `~/.pi/agent/extensions/`，在 pi 中执行 `/reload` 或重启。不要复制测试文件。
+下载 [inkfinch.ts](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/inkfinch.ts)，或使用[仓库里的文件](pi/inkfinch.ts)。将这一个文件放入 `~/.pi/agent/extensions/`，在 pi 中执行 `/reload` 或重启。不要复制测试文件。
 
 适配 pi 1.5.0。扩展登记会话、回复位置、当前工具名和调用次数，阻塞式选择、确认和输入各有独立的请求标识。登记文件不复制聊天正文、选项或工具参数。手机待处理提醒需要服务端 0.6.0、Android 0.5.0 或更新版。
 
@@ -38,7 +38,7 @@ node --test tools/pi/inkfinch.test.mjs
 
 ## DSH 桌面版
 
-下载 [dsh-inkfinch-0.1.0.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/dsh-inkfinch-0.1.0.zip)。先启动过一次 DeepSeek Harness，再用 `⌘Q` 完全退出。在解压后的 `dsh-inkfinch/` 目录运行 `node install.mjs`，然后打开 DSH。只为桌面版 `desktop` 配置安装，不需要 VS Code 或 pi 插件。
+下载 [dsh-inkfinch-0.1.0.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/dsh-inkfinch-0.1.0.zip)。先启动过一次 DeepSeek Harness，再用 `⌘Q` 完全退出。在解压后的 `dsh-inkfinch/` 目录运行 `node install.mjs`，然后打开 DSH。只为桌面版 `desktop` 配置安装，不需要 VS Code 或 pi 插件。
 
 使用源码时改在仓库根目录执行：
 

@@ -1,6 +1,6 @@
 # 墨雀 Android 客户端
 
-**Android 10+，当前版本 0.5.0。** 安装 [InkFinch-debug.apk](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/InkFinch-debug.apk) 后，按[快速开始](../README.md#快速开始)连接 Mac。看板由 Mac 提供，手机用 WebView 显示，后台服务单独轮询。无需 Google 移动服务或 USB 常连。
+**Android 10+，当前版本 0.5.1。** 安装 [InkFinch-debug.apk](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/InkFinch-debug.apk) 后，按[快速开始](../README.md#快速开始)连接 Mac。看板由 Mac 提供，手机用 WebView 显示，后台服务单独轮询。无需 Google 移动服务或 USB 常连。
 
 ## 日常使用
 

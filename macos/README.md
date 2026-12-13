@@ -4,7 +4,7 @@
 
 ## 构建与安装
 
-Apple Silicon、macOS 13 以上可直接下载 [InkFinch-macOS-arm64.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/InkFinch-macOS-arm64.zip) 并解压。附件使用本地临时签名，未做 Apple 公证。若系统阻止打开，不要关闭系统安全检查，建议从源码构建。通知和服务管理依赖 `/usr/bin/python3`，请先确认已安装 Xcode Command Line Tools。
+Apple Silicon、macOS 13 以上可直接下载 [InkFinch-macOS-arm64.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/InkFinch-macOS-arm64.zip) 并解压。附件使用本地临时签名，未做 Apple 公证。若系统阻止打开，不要关闭系统安全检查，建议从源码构建。通知和服务管理依赖 `/usr/bin/python3`，请先确认已安装 Xcode Command Line Tools。
 
 从源码构建需要 macOS 13 或更新版本、Swift 5.9 或更新版本。在仓库根目录执行：
 

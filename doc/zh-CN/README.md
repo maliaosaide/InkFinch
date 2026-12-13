@@ -147,7 +147,7 @@ Agent 明确要求选择、确认或输入时，会话跳到最前面，手机�
 
 **方式 A：菜单栏 App（推荐，Apple Silicon + macOS 13+）**
 
-1. 下载 [InkFinch-macOS-arm64.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/InkFinch-macOS-arm64.zip)，解压。
+1. 下载 [InkFinch-macOS-arm64.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/InkFinch-macOS-arm64.zip)，解压。
 2. 把 `InkFinch.app` 放进 `~/Applications/`。后面的命令都按这个位置写；放到 `/Applications/` 也能用，但路径要相应替换。
 3. 打开 `InkFinch.app`。如果 macOS 提示无法验证开发者，按[常见问题](#常见问题)处理，不要关闭系统安全检查。
 4. 点菜单栏的小鸟图标 →「安装后台服务」。首次安装会联网创建 Python 环境，通常需要几分钟。
@@ -162,7 +162,7 @@ Agent 明确要求选择、确认或输入时，会话跳到最前面，手机�
 
 **方式 B：只装后台服务（Intel Mac 或不想用 App）**
 
-1. 下载并解压 [v0.5.0 源码](https://github.com/maliaosaide/InkFinch/archive/refs/tags/v0.5.0.zip)。
+1. 下载并解压 [v0.5.1 源码](https://github.com/maliaosaide/InkFinch/archive/refs/tags/v0.5.1.zip)。
 2. 在解压后的项目根目录运行：
 
     ```bash
@@ -180,7 +180,7 @@ brew install tmux   # tmux 窗格
 
 ### 2. 安装 Android App 并配对
 
-1. 在设备上下载 [InkFinch-debug.apk](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/InkFinch-debug.apk)。
+1. 在设备上下载 [InkFinch-debug.apk](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/InkFinch-debug.apk)。
 2. 用文件管理器打开 APK 安装。Android 可能提示「允许来自此来源的应用」，按系统提示允许本次安装。当前是 Debug 签名版本。
 3. 在 Mac 菜单栏小鸟中选择「配对手机」→「开启配对」，屏幕上会出现六位配对码。只装了后台服务时，在 Mac 终端运行：
 
@@ -200,7 +200,7 @@ brew install tmux   # tmux 窗格
 
 #### 3.1 VS Code 扩展（Claude Code / pi / agy 回终端）
 
-1. 下载 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/inkfinch.terminal-focus-0.0.1.vsix)。
+1. 下载 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/inkfinch.terminal-focus-0.0.1.vsix)。
 2. 打开 VS Code，进入扩展面板，点右上角 `...` →「从 VSIX 安装」，选择刚下载的文件。
 3. 扩展要求 VS Code `^1.150.0`；版本太老先升级 VS Code。首次从通知跳转时，VS Code 可能要求确认打开链接，允许即可。
 
@@ -258,7 +258,7 @@ python3 scripts/build-vscode-extension.py
 
 #### 3.3 pi 扩展（回合状态 / 正文 / 待输入提醒）
 
-1. 下载 [inkfinch.ts](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/inkfinch.ts)，或直接使用仓库里的 `tools/pi/inkfinch.ts`。
+1. 下载 [inkfinch.ts](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/inkfinch.ts)，或直接使用仓库里的 `tools/pi/inkfinch.ts`。
 2. 把文件放进 pi 的扩展目录（下面按文件在 `~/Downloads` 为例）：
 
     ```bash
@@ -273,7 +273,7 @@ python3 scripts/build-vscode-extension.py
 
 需要 Node.js。
 
-1. 下载 [dsh-inkfinch-0.1.0.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/dsh-inkfinch-0.1.0.zip)。
+1. 下载 [dsh-inkfinch-0.1.0.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/dsh-inkfinch-0.1.0.zip)。
 2. 先启动一次 DeepSeek Harness，再用 `⌘Q` 完全退出。
 3. 解压后进入目录并安装：
 
@@ -325,7 +325,7 @@ python3 scripts/build-vscode-extension.py
 - [VS Code 扩展](../../tools/vscode/README.md)：终端定位协议、安装与卸载。
 - [DSH 桌面版插件](../../tools/dsh/README.md)：安装、备份与卸载。
 - [pi 扩展](../../tools/README.md#pi-cli)：文件位置、`/reload` 和兼容版本。
-- [发布附件及 SHA-256 校验文件](https://github.com/maliaosaide/InkFinch/releases/tag/v0.5.0)：APK、macOS App 和插件。
+- [发布附件及 SHA-256 校验文件](https://github.com/maliaosaide/InkFinch/releases/tag/v0.5.1)：APK、macOS App 和插件。
 
 ## 友情链接
 

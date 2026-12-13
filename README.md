@@ -147,7 +147,7 @@ This is a one-time setup. The background service reads local AI tool session rec
 
 **Option A: menu bar app (recommended, Apple Silicon + macOS 13+)**
 
-1. Download [InkFinch-macOS-arm64.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/InkFinch-macOS-arm64.zip), then unzip it.
+1. Download [InkFinch-macOS-arm64.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/InkFinch-macOS-arm64.zip), then unzip it.
 2. Put `InkFinch.app` in `~/Applications/`. The paths below assume this location; `/Applications/` also works, but adjust paths accordingly.
 3. Open `InkFinch.app`. If macOS says it can't verify the developer, follow the [FAQ](#faq); don't disable system security checks.
 4. Click the bird icon in the menu bar →「安装后台服务」(Install background service). The first install creates a Python environment and needs network access; it usually takes a few minutes.
@@ -162,7 +162,7 @@ When it finishes, `curl -fsS http://127.0.0.1:8099/healthz` returning `ok` means
 
 **Option B: background service only (Intel Mac or no menu bar app)**
 
-1. Download and unzip the [v0.5.0 source](https://github.com/maliaosaide/InkFinch/archive/refs/tags/v0.5.0.zip).
+1. Download and unzip the [v0.5.1 source](https://github.com/maliaosaide/InkFinch/archive/refs/tags/v0.5.1.zip).
 2. In the project root, run:
 
     ```bash
@@ -180,7 +180,7 @@ brew install tmux   # tmux panes
 
 ### 2. Install the Android app and pair
 
-1. On the device, download [InkFinch-debug.apk](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/InkFinch-debug.apk).
+1. On the device, download [InkFinch-debug.apk](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/InkFinch-debug.apk).
 2. Open the APK from a file manager to install it. Android may ask to "allow apps from this source"; allow it for this install. This is a debug-signed build.
 3. In the Mac menu bar, choose「配对手机」→「开启配对」(Pair phone → Start pairing); a six-digit pairing code appears. If you installed only the background service, run this in a Mac terminal:
 
@@ -200,7 +200,7 @@ This step requires the menu bar app (Option A); if you only installed the backgr
 
 #### 3.1 VS Code extension (return to the terminal for Claude Code / pi / agy)
 
-1. Download [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/inkfinch.terminal-focus-0.0.1.vsix).
+1. Download [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/inkfinch.terminal-focus-0.0.1.vsix).
 2. Open VS Code, go to the Extensions view, click the `...` menu → "Install from VSIX...", and choose the downloaded file.
 3. The extension requires VS Code `^1.150.0`; upgrade VS Code if yours is older. The first jump may ask you to confirm opening the link; allow it.
 
@@ -258,7 +258,7 @@ If `InkFinch.app` isn't in `~/Applications/`, change the path in the command. Op
 
 #### 3.3 pi extension (turn state / replies / waiting alerts)
 
-1. Download [inkfinch.ts](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/inkfinch.ts), or use `tools/pi/inkfinch.ts` from the repo.
+1. Download [inkfinch.ts](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/inkfinch.ts), or use `tools/pi/inkfinch.ts` from the repo.
 2. Put the file in pi's extension directory (the example assumes it's in `~/Downloads`):
 
     ```bash
@@ -273,7 +273,7 @@ If `InkFinch.app` isn't in `~/Applications/`, change the path in the command. Op
 
 Requires Node.js.
 
-1. Download [dsh-inkfinch-0.1.0.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/dsh-inkfinch-0.1.0.zip).
+1. Download [dsh-inkfinch-0.1.0.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/dsh-inkfinch-0.1.0.zip).
 2. Start DeepSeek Harness once, then quit it completely with `⌘Q`.
 3. Unzip it, enter the directory, and install:
 
@@ -325,7 +325,7 @@ Build, install, and test commands live in the per-component docs; this is an ind
 - [VS Code extension](tools/vscode/README.md): terminal-focus protocol, install, and uninstall.
 - [DSH desktop plugin](tools/dsh/README.md): install, backup, and uninstall.
 - [pi extension](tools/README.md#pi-cli): file location, `/reload`, and compatibility.
-- [Release assets and SHA-256 checksums](https://github.com/maliaosaide/InkFinch/releases/tag/v0.5.0): APK, macOS app, and plugins.
+- [Release assets and SHA-256 checksums](https://github.com/maliaosaide/InkFinch/releases/tag/v0.5.1): APK, macOS app, and plugins.
 
 ## License
 
