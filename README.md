@@ -327,6 +327,10 @@ Build, install, and test commands live in the per-component docs; this is an ind
 - [pi extension](tools/README.md#pi-cli): file location, `/reload`, and compatibility.
 - [Release assets and SHA-256 checksums](https://github.com/maliaosaide/InkFinch/releases/tag/v0.5.1): APK, macOS app, and plugins.
 
+## Friendly links
+
+[LINUX DO](https://linux.do/)
+
 ## License
 
 This project is licensed under [AGPL-3.0](LICENSE).
