@@ -89,8 +89,8 @@ body.settings{display:block}
 .card h2{font-size:16px;margin:0 0 10px}
 .kv{font-size:15px;margin:4px 0}
 .hint{font-size:13px;color:var(--dim);margin:6px 0 0}
-.code{font:700 40px/1.2 Menlo,monospace;letter-spacing:8px;margin:10px 0;min-height:48px}
-.code:empty{display:none}
+body.settings .code{font:700 40px/1.2 Menlo,monospace;letter-spacing:8px;margin:10px 0;min-height:48px}
+body.settings .code:empty{display:none}
 .btn{display:inline-block;font-size:16px;padding:9px 18px;border:2px solid #000;
  background:#fff;color:#000;margin:10px 10px 0 0;cursor:pointer;
  font-family:inherit;text-decoration:none}

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InkFinch board · English mock</title>
+<!--
+  English demo screenshots. All project names, paths, replies, and numbers are fictional.
+  Reuses server/web/app.css for layout fidelity; the markup mirrors the classes produced by board.js.
+
+  Render at 853×419 (DPR 2) in landscape:
+    doc/mockups/board-en.html?scene=hero
+    doc/mockups/board-en.html?scene=attention
+    doc/mockups/board-en.html?scene=progress
+    doc/mockups/board-en.html?scene=reader
+  Save raw shots under doc/mockups/raw/, then frame with frame.html and save as
+  doc/board-example-en.png, doc/board-attention-en.png, etc.
+-->
+<link rel="stylesheet" href="../../server/web/app.css">
+<style>
+  html, body { height: 100%; }
+  #app { height: 100%; }
+  #detail { scrollbar-width: none; }
+  #detail::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body class="board">
+<div id="app">
+  <div id="list">
+    <header>
+      <span class="summary"><img src="../../server/web/inkfinch.svg" width="22" height="22" alt=""><span id="head"></span></span>
+      <a id="set" href="#">Settings</a>
+    </header>
+    <div class="items" id="items"></div>
+  </div>
+  <div id="detail"></div>
+</div>
+<script>
+  const scenes = {
+    hero: {
+      head: '1 waiting · 2 running · 3 idle',
+      items: [
+        { kind: 'cc', badge: 'Choice', cls: 'wait', title: 'Reader', meta: 'Choose bookmark sync · 16s ago' },
+        { kind: 'dsh', badge: 'Running', cls: 'run', title: 'Fix dark-mode index', meta: '22s ago' },
+        { kind: 'cc', badge: 'Running', cls: 'run', title: 'Offline bookshelf', meta: 'Check offline sync logic · 54s ago', sel: true },
+        { kind: 'codex', badge: 'Idle', cls: '', title: 'Export reading notes', meta: 'Desktop · 2m ago' },
+        { kind: 'pi', badge: 'Idle', cls: '', title: 'Layout test', meta: 'ttys006 · 4m ago' },
+        { kind: 'agy', badge: 'Idle', cls: '', title: 'Search index', meta: 'ttys008 · 7m ago' },
+      ],
+      detail: `
+        <h1>Offline bookshelf</h1>
+        <div class="kv">cc · ttys003 · bookshelf</div>
+        <div class="progress"><strong>Calling tool · Read</strong>
+          <div class="facts"><span>09:33:36 start</span><span>Elapsed 2 min 36 s</span><span>8 tool calls done</span></div>
+        </div>
+        <div class="snippet md">
+          <h2>Completed</h2>
+          <ul>
+            <li>New bookmarks can be saved offline</li>
+            <li>Connection recovery syncs automatically</li>
+          </ul>
+          <p>Next, test editing one bookmark from two devices.</p>
+        </div>`,
+    },
+
+    attention: {
+      head: '1 waiting · 2 running · 3 idle',
+      items: [
+        { kind: 'cc', badge: 'Choice', cls: 'wait', title: 'Trip album', meta: 'Choose album sync method · 16s ago', sel: true },
+        { kind: 'dsh', badge: 'Running', cls: 'run', title: 'Organize recipe index', meta: '22s ago' },
+        { kind: 'cc', badge: 'Running', cls: 'run', title: 'Offline search for notes', meta: 'Check offline index logic · 54s ago' },
+        { kind: 'codex', badge: 'Idle', cls: '', title: 'Export itinerary', meta: 'Desktop · 2m ago' },
+        { kind: 'pi', badge: 'Idle', cls: '', title: 'Layout check', meta: 'ttys006 · 4m ago' },
+        { kind: 'agy', badge: 'Idle', cls: '', title: 'Search suggestions', meta: 'ttys008 · 7m ago' },
+      ],
+      detail: `
+        <h1>Trip album</h1>
+        <div class="kv">cc · ttys003 · album-sync</div>
+        <div class="progress"><strong>Calling tool · AskUserQuestion</strong>
+          <div class="facts"><span>09:33:36 start</span><span>Elapsed 2 min 36 s</span><span>8 tool calls done</span></div>
+          <div>Handle this in the original session</div>
+        </div>
+        <div class="snippet md">
+          <h2>Choose a sync method</h2>
+          <p>Two devices can receive the new album. Pick one.</p>
+          <ul>
+            <li><strong>Wi-Fi only</strong>: saves data; retry manually after leaving Wi-Fi</li>
+            <li><strong>Always sync</strong>: more timely, but uses mobile data</li>
+          </ul>
+          <p>I'll continue the import after you choose.</p>
+        </div>`,
+    },
+
+    progress: {
+      head: '1 waiting · 2 running · 2 idle',
+      items: [
+        { kind: 'cc', badge: 'Choice', cls: 'wait', title: 'Trip album', meta: 'Choose album sync method · 16s ago' },
+        { kind: 'dsh', badge: 'Running', cls: 'run', title: 'Organize recipe index', meta: '22s ago', sel: true },
+        { kind: 'cc', badge: 'Running', cls: 'run', title: 'Offline search for notes', meta: 'Check offline index logic · 54s ago' },
+        { kind: 'codex', badge: 'Idle', cls: '', title: 'Export itinerary', meta: 'Desktop · 2m ago' },
+        { kind: 'pi', badge: 'Idle', cls: '', title: 'Layout check', meta: 'ttys006 · 4m ago' },
+      ],
+      detail: `
+        <h1>Organize recipe index</h1>
+        <div class="kv">dsh · recipes</div>
+        <div class="progress"><strong>Calling tool · Read</strong>
+          <div class="facts"><span>09:33:36 start</span><span>Elapsed 2 min 36 s</span><span>8 tool calls done</span><span>1 subtask running</span></div>
+        </div>
+        <div class="snippet md">
+          <h2>Completed</h2>
+          <ul>
+            <li>Scanned 42 Markdown recipe files</li>
+            <li>Lowercased ingredient names</li>
+            <li>Generated <code>index.json</code></li>
+          </ul>
+        </div>
+        <div class="kv" style="margin-top:14px;font-weight:700">Sub agent (1)</div>
+        <div class="sub">codex · Verify ingredient aliases · Running 18s ago</div>`,
+    },
+
+    reader: {
+      head: '1 running · 4 idle',
+      items: [
+        { kind: 'cc', badge: 'Idle', cls: '', title: 'Offline search for notes', meta: 'Check offline index logic · 54s ago', sel: true },
+        { kind: 'dsh', badge: 'Running', cls: 'run', title: 'Organize recipe index', meta: '22s ago' },
+        { kind: 'codex', badge: 'Idle', cls: '', title: 'Export itinerary', meta: 'Desktop · 2m ago' },
+        { kind: 'pi', badge: 'Idle', cls: '', title: 'Layout check', meta: 'ttys006 · 4m ago' },
+        { kind: 'agy', badge: 'Idle', cls: '', title: 'Search suggestions', meta: 'ttys008 · 7m ago' },
+      ],
+      detail: `
+        <h1>Offline search for notes</h1>
+        <div class="kv">cc · ttys004 · notes-sync</div>
+        <div class="snippet md">
+          <h2>Offline search results</h2>
+          <p>Cached notes stay searchable offline; the index fills in after reconnecting. Change: <code>search-cache.ts</code>:</p>
+          <pre class="code">const search = (q: string, notes: Note[]) =&gt;
+  notes.filter(n =&gt; n.cached &amp;&amp; n.body.includes(q));</pre>
+          <div class="mdtable">
+            <div class="trow">
+              <div class="tcell"><b>Scenario:</b> Offline</div>
+              <div class="tcell"><b>Behavior:</b> Searches the local cache only</div>
+            </div>
+            <div class="trow">
+              <div class="tcell"><b>Scenario:</b> Reconnected</div>
+              <div class="tcell"><b>Behavior:</b> Fills in the index in the background</div>
+            </div>
+          </div>
+        </div>`,
+    },
+  };
+
+  function itemHtml(x) {
+    return '<div class="item' + (x.sel ? ' sel' : '') + '">'
+      + (x.sel ? '<span class="cur">&gt;</span>' : '')
+      + '<div class="t"><span class="badge kind">' + x.kind + '</span>'
+      + '<span class="badge ' + x.cls + '">' + x.badge + '</span>' + x.title + '</div>'
+      + '<div class="m">' + x.meta + '</div></div>';
+  }
+
+  const scene = new URLSearchParams(location.search).get('scene') || 'hero';
+  const data = scenes[scene] || scenes.hero;
+  document.getElementById('head').textContent = data.head;
+  document.getElementById('items').innerHTML = data.items.map(itemHtml).join('');
+  document.getElementById('detail').innerHTML = data.detail;
+</script>
+</body>
+</html>

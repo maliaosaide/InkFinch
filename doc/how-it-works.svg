@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-labelledby="title desc">
+  <title id="title">墨雀工作方式</title>
+  <desc id="desc">Android 墨雀通过局域网连接 Mac 后台服务；后台服务只读采集 Claude Code、Codex、DSH、pi 和 agy 的本机会话记录；点击菜单栏通知可回到原会话。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#111"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b4452f"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="520" fill="#f4f3ef"/>
+
+  <g font-family="-apple-system, 'PingFang SC', 'Noto Sans CJK SC', sans-serif" fill="#111">
+    <text x="56" y="54" font-size="28" font-weight="700">墨雀工作方式</text>
+    <text x="56" y="82" font-size="14" fill="#666">Mac 负责采集和看板，手机负责显示和提醒；数据只在局域网内流动。</text>
+
+    <!-- Android 手机 -->
+    <rect x="56" y="120" width="220" height="340" rx="28" fill="#161616"/>
+    <rect x="69" y="133" width="194" height="314" rx="8" fill="#fff"/>
+    <line x1="69" y1="162" x2="263" y2="162" stroke="#111" stroke-width="2"/>
+    <text x="82" y="152" font-size="12" font-weight="700">墨雀</text>
+    <text x="253" y="151" font-size="9" fill="#333" text-anchor="end">设置</text>
+    <line x1="177" y1="162" x2="177" y2="447" stroke="#111" stroke-width="2"/>
+
+    <!-- 左栏：三态列表 -->
+    <line x1="69" y1="228" x2="177" y2="228" stroke="#d8d6d0" stroke-width="1"/>
+    <line x1="69" y1="294" x2="177" y2="294" stroke="#d8d6d0" stroke-width="1"/>
+    <line x1="69" y1="360" x2="177" y2="360" stroke="#d8d6d0" stroke-width="1"/>
+    <rect x="78" y="171" width="16" height="14" fill="none" stroke="#111" stroke-width="1.5"/>
+    <rect x="100" y="171" width="44" height="14" fill="none" stroke="#111" stroke-width="1.2"/>
+    <rect x="103" y="174" width="38" height="8" fill="none" stroke="#111" stroke-width="1"/>
+    <rect x="78" y="196" width="72" height="8" fill="#b9b7b1"/>
+    <rect x="78" y="210" width="48" height="5" fill="#d8d6d0"/>
+    <path d="M166 191 l5 6 l-5 6" stroke="#111" stroke-width="2" fill="none"/>
+
+    <rect x="78" y="237" width="16" height="14" fill="none" stroke="#111" stroke-width="1.5"/>
+    <rect x="100" y="237" width="44" height="14" fill="#111"/>
+    <rect x="78" y="262" width="85" height="8" fill="#b9b7b1"/>
+    <rect x="78" y="276" width="34" height="5" fill="#d8d6d0"/>
+
+    <rect x="78" y="303" width="16" height="14" fill="none" stroke="#111" stroke-width="1.5"/>
+    <rect x="100" y="303" width="44" height="14" fill="none" stroke="#111" stroke-width="1.5"/>
+    <rect x="78" y="328" width="64" height="8" fill="#b9b7b1"/>
+    <rect x="78" y="342" width="42" height="5" fill="#d8d6d0"/>
+
+    <!-- 右栏：进度 + Markdown -->
+    <rect x="184" y="174" width="72" height="56" fill="none" stroke="#111" stroke-width="2"/>
+    <rect x="190" y="184" width="54" height="7" fill="#111"/>
+    <rect x="190" y="198" width="60" height="4" fill="#b9b7b1"/>
+    <rect x="190" y="208" width="44" height="4" fill="#b9b7b1"/>
+    <rect x="184" y="244" width="72" height="120" fill="none" stroke="#111" stroke-width="2"/>
+    <rect x="190" y="254" width="40" height="7" fill="#111"/>
+    <rect x="190" y="270" width="60" height="4" fill="#b9b7b1"/>
+    <rect x="190" y="280" width="52" height="4" fill="#b9b7b1"/>
+    <rect x="190" y="290" width="62" height="4" fill="#b9b7b1"/>
+    <rect x="190" y="300" width="36" height="4" fill="#b9b7b1"/>
+
+    <text x="166" y="430" font-size="9" fill="#555" text-anchor="middle">音量＋/－ 翻页 · 前台常亮</text>
+    <text x="166" y="492" font-size="16" font-weight="700" text-anchor="middle">Android 墨雀</text>
+    <text x="166" y="512" font-size="11" fill="#666" text-anchor="middle">看板 · 通知 · 墨水屏</text>
+
+    <!-- Mac 容器 -->
+    <rect x="350" y="110" width="510" height="370" rx="20" fill="#fff" stroke="#111" stroke-width="2"/>
+    <rect x="374" y="126" width="48" height="22" rx="11" fill="#111"/>
+    <text x="398" y="141" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">Mac</text>
+
+    <rect x="376" y="170" width="458" height="120" rx="12" fill="#fbfaf7" stroke="#111" stroke-width="2"/>
+    <text x="400" y="206" font-size="20" font-weight="700">后台服务</text>
+    <text x="400" y="234" font-size="13" fill="#333">看板 · 配对 · 只读采集</text>
+    <text x="400" y="260" font-size="12" fill="#666" font-family="Menlo, monospace">127.0.0.1:8099</text>
+    <circle cx="782" cy="198" r="4" fill="#2f6b4f"/>
+    <text x="792" y="202" font-size="10" fill="#2f6b4f">运行中</text>
+
+    <line x1="605" y1="320" x2="605" y2="293" stroke="#111" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <text x="615" y="312" font-size="10" fill="#666">管理 · 通知</text>
+
+    <rect x="376" y="320" width="458" height="90" rx="12" fill="#fff" stroke="#111" stroke-width="1.5"/>
+    <text x="398" y="350" font-size="15" font-weight="700">菜单栏 App</text>
+    <text x="398" y="374" font-size="12" fill="#333">通知 · 服务管理 · 看板入口</text>
+    <text x="398" y="396" font-size="10" fill="#777">点击通知，回到发出提醒的会话</text>
+
+    <rect x="376" y="424" width="34" height="16" rx="8" fill="#f4f3ef" stroke="#999" stroke-width="1"/>
+    <text x="393" y="435" font-size="9" fill="#666" text-anchor="middle">可选</text>
+    <text x="418" y="436" font-size="10" fill="#666">VS Code · pi · DSH 插件 + Claude Hook，用于定位原终端</text>
+
+    <!-- AI 工具 -->
+    <rect x="930" y="110" width="214" height="370" rx="20" fill="#fff" stroke="#111" stroke-width="2"/>
+    <text x="1037" y="150" font-size="18" font-weight="700" text-anchor="middle">AI 编程工具</text>
+    <text x="1037" y="170" font-size="11" fill="#666" text-anchor="middle">只读本机记录</text>
+
+    <g font-size="12" font-weight="600" text-anchor="middle">
+      <rect x="950" y="195" width="174" height="38" rx="19" fill="#f4f3ef" stroke="#111" stroke-width="1.2"/>
+      <text x="1037" y="219">Claude Code</text>
+      <rect x="950" y="243" width="174" height="38" rx="19" fill="#f4f3ef" stroke="#111" stroke-width="1.2"/>
+      <text x="1037" y="267">Codex</text>
+      <rect x="950" y="291" width="174" height="38" rx="19" fill="#f4f3ef" stroke="#111" stroke-width="1.2"/>
+      <text x="1037" y="315">DSH</text>
+      <rect x="950" y="339" width="174" height="38" rx="19" fill="#f4f3ef" stroke="#111" stroke-width="1.2"/>
+      <text x="1037" y="363">pi</text>
+      <rect x="950" y="387" width="174" height="38" rx="19" fill="#f4f3ef" stroke="#111" stroke-width="1.2"/>
+      <text x="1037" y="411">agy</text>
+    </g>
+
+    <!-- 数据流 -->
+    <line x1="280" y1="290" x2="346" y2="290" stroke="#b4452f" stroke-width="2.5" marker-start="url(#arrow-accent)" marker-end="url(#arrow-accent)"/>
+    <text x="313" y="274" font-size="11" font-weight="700" fill="#b4452f" text-anchor="middle">局域网</text>
+    <text x="313" y="310" font-size="9" fill="#b4452f" text-anchor="middle">TCP 8099</text>
+
+    <line x1="925" y1="230" x2="866" y2="230" stroke="#111" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <path d="M840 365 H925" stroke="#b4452f" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-end="url(#arrow-accent)"/>
+    <text x="882" y="350" font-size="10" fill="#b4452f" text-anchor="middle">通知跳转</text>
+
+    <text x="600" y="505" font-size="11" fill="#666" text-anchor="middle">数据不离开局域网 · 不需要云端中转或 Google 移动服务</text>
+  </g>
+</svg>

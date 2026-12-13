@@ -22,3 +22,6 @@ xcuserdata/
 __pycache__/
 *.py[cod]
 .venv/
+
+# Local-only planning notes
+doc/ROADMAP.md

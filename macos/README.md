@@ -14,7 +14,7 @@ bash scripts/build-mac-app.sh
 
 将解压得到的 `InkFinch.app` 或从源码构建的 `build/macos/InkFinch.app` 放入 `~/Applications/` 后打开。首次安装后台服务需要 Python 3.12（推荐 `~/.local/bin/python3.12`）及联网安装 Python 依赖。
 
-**升级时要分别更新 App 和服务**：退出旧 App 后替换它；在新源码根目录运行 `bash scripts/install-server.sh` 更新后台服务和看板。现有配对和轮询设置会保留。详见[从旧版升级](../README.md#从旧版升级)。
+**升级时要分别更新 App 和服务**：退出旧 App 后替换它；在新源码根目录运行 `bash scripts/install-server.sh` 更新后台服务和看板。现有配对和轮询设置会保留。
 
 - **安装后台服务**：未安装时才显示，调用 App 内随附的 `scripts/install-server.sh`。服务与通知复用同一套采集源码，不另起第二个看板服务。
 - **打开看板 / 打开控制台**：在同一个非持久化 WebKit 窗口中打开本机服务原有页面，不把带凭据的链接交给外部浏览器。控制台可以查看地址和日志。

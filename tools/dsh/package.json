@@ -2,7 +2,7 @@
   "name": "dsh-inkfinch",
   "version": "0.1.0",
   "description": "让墨雀通知定位到 DeepSeek Harness 桌面端的原会话",
-  "license": "Apache-2.0",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "main": "./index.js",
   "exports": {

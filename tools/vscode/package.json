@@ -4,7 +4,7 @@
   "description": "让墨雀按进程号定位并显示本窗口的集成终端；不读取标题或内容，不向终端输入。",
   "publisher": "inkfinch",
   "version": "0.0.1",
-  "license": "Apache-2.0",
+  "license": "AGPL-3.0-only",
   "engines": { "vscode": "^1.150.0" },
   "categories": ["Other"],
   "extensionKind": ["ui"],

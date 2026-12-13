@@ -1,101 +1,332 @@
-<img src="server/web/inkfinch.svg" width="88" height="88" align="right" alt="">
+<p align="center"><sub>English · <a href="doc/zh-CN/README.md">简体中文</a></sub></p>
 
-# InkFinch 墨雀
+<p align="center">
+  <img src="server/web/inkfinch.svg" width="96" height="96" alt="InkFinch">
+</p>
 
-**把一部 Android 手机变成 Mac 上 AI 编程会话的第二块屏。**
+<h1 align="center">InkFinch</h1>
 
-把手机横放在键盘旁，就能看到哪一轮还在跑、哪一轮写完了、哪个工具正等你确认。点手机通知读回复；在 Mac 上点墨雀通知，回到发出提醒的对话或终端。
+<p align="center">
+  <strong>InkFinch (墨雀) turns a spare Android phone or e-ink device into a status board for AI coding sessions on your Mac.</strong>
+</p>
 
-[下载最新版](https://github.com/maliaosaide/InkFinch/releases/latest) · [快速开始](#快速开始) · [工具支持](#工具支持) · [Mac 菜单栏](macos/README.md) · [插件安装](tools/README.md) · [从旧版升级](#从旧版升级)
+<p align="center">
+  See which turn is running, which one finished, and which one is waiting for you — at a glance, with the device sitting next to your keyboard.<br>
+  Built for e-ink: high-contrast black and white, no animations, and no redraws when nothing changes. Page turns scroll the reply only.<br>
+  Tap a phone notification to read the reply; click a Mac notification to jump straight back to the VS Code terminal, Codex conversation, or DSH session that sent it.
+</p>
 
-![墨雀横屏看板示例：左侧按待处理、运行中、等你排列会话，右侧展示所选任务的阶段、用时和工具调用进度](doc/board-example.png)
+<p align="center">
+  <a href="https://github.com/maliaosaide/InkFinch/releases/latest"><img src="https://img.shields.io/github/v/release/maliaosaide/InkFinch?style=flat-square" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/platform-macOS%2013%2B%20%7C%20Android%2010%2B-blue?style=flat-square" alt="macOS 13+ / Android 10+">
+  <img src="https://img.shields.io/badge/display-e--ink%20optimized-black?style=flat-square" alt="E-ink optimized">
+  <img src="https://img.shields.io/badge/network-LAN%20only-success?style=flat-square" alt="LAN only">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue?style=flat-square" alt="AGPL-3.0"></a>
+</p>
 
-*使用示例数据渲染。墨雀通过局域网直连，不需要云端中转或 Google 移动服务。*
+<p align="center">
+  <a href="https://github.com/maliaosaide/InkFinch/releases/latest"><strong>Download</strong></a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#e-ink-optimization">E-ink</a> ·
+  <a href="#supported-tools">Supported tools</a> ·
+  <a href="#plugins">Plugins</a> ·
+  <a href="#faq">FAQ</a> ·
+  <a href="macos/README.md">Mac menu bar</a>
+</p>
 
-## 看板和通知怎么用
+![InkFinch board: sessions sorted into waiting, running, and idle on the left; the selected task's phase, elapsed time, and tool-call progress on the right](doc/board-example-en.png)
 
-- **待处理**：Agent 明确要求选择、确认或输入时，会话排到最前面，手机单独提醒。点通知可定位到对应会话，**选择仍在原会话完成**。同一请求不随轮询重复提醒；回答后，下次成功轮询会撤掉这条提醒。
-- **在跑**：右栏显示当前阶段、开始时间、用时，以及能从工具记录确认的调用次数和子任务。没有足够信息时只显示已知状态，不把上一轮回答当作新输出。
-- **等你**：任务暂时空闲。点开可阅读最近回复，支持 Markdown、代码块、列表和表格。完成和失败通知与待处理提醒相互独立。
+<p align="center"><sub>Sample data with English labels. High-contrast black and white, no animation, no redraw when unchanged. The phone and Mac connect directly over the LAN — no cloud relay and no Google Mobile Services. The shipping app UI is currently in Chinese.</sub></p>
 
-**右栏上方看状态，下方读 Markdown 正文。** 新一轮还没有写出回复时，能确认属于同一会话的旧正文会标明「上次回复」。有结构化回复的会话默认收起原始终端画面，需要时再展开。看板每 5 秒刷新，列表重排时跟随选中的会话，读到一半不会被新内容顶回开头。
+## What problem does it solve?
 
-墨水屏上采用黑白高对比、无动画布局，内容不变时不重绘列表。Android 看板在前台保持常亮，**音量＋向下翻页，音量－向上翻页**，也支持发送音量键的蓝牙旋钮。翻页不会切换会话。
+When you run several AI coding sessions at once, the real attention cost isn't writing code — it's repeatedly checking which one needs you: one is running, another is waiting for permission, a third has already finished. Switching windows, scrolling terminals, and chasing notifications fragments your focus.
 
-## 工具支持
+InkFinch moves that status onto a spare Android phone or e-ink device. Put it next to your keyboard: the left column sorts sessions into **Waiting for you → Running → Idle**, and the right column shows the current phase, elapsed time, tool calls, and the Markdown reply. No window switching, no staring at Notification Center. Click a Mac notification to jump back to the session that sent it.
 
-| 工具 | 手机看板与提醒 | 点击 Mac 通知 |
+E-ink is always-on, low-power, and easy on the eyes, which makes it a good desk-side status board. But e-ink refreshes slowly and ghosts easily, so a normal web page looks flashy and smeared on it. InkFinch doesn't reuse a generic page: it uses a dedicated black-and-white, animation-free layout that avoids unnecessary redraws.
+
+Good fit if you:
+
+- run multiple Claude Code, Codex, DSH, or pi sessions;
+- have a spare Android phone or an e-ink device;
+- want an always-on status board without another glowing screen;
+- want code and replies to stay on your local network.
+
+## How it works
+
+InkFinch has two parts: a Mac background service reads local AI tool session records and serves the board; an Android device (phone or e-ink) displays it and raises notifications. They connect directly over the LAN, with no cloud in between.
+
+![How InkFinch works: an Android device connects to the Mac background service over the LAN; the service reads local session records from Claude Code, Codex, DSH, pi, and agy](doc/how-it-works-en.svg)
+
+<p align="center"><sub>Read-only collection · direct LAN connection · no cloud relay</sub></p>
+
+## E-ink optimization
+
+Layout, refresh behavior, and page turning are all designed around e-ink. Regular Android phones work too; e-ink just makes these trade-offs more valuable.
+
+- **No flashing**: when data hasn't changed, only the elapsed time updates; the list is not redrawn. Page turns scroll the right pane only and never switch sessions.
+- **High contrast**: pure black and white, no animation, no background fills. Markdown uses size, weight, and whitespace instead of color. Tables become row-by-row cards on narrow screens instead of being squeezed into three columns.
+- **Always on, easy on the eyes**: the board stays awake while in the foreground, but elapsed time updates on the 5-second poll instead of running a per-second animation.
+- **Physical page turns**: volume +/− turns pages, including Bluetooth knobs that send volume keys; system volume control returns when you leave the board.
+- **Reading position preserved**: when the list reorders, the selected session stays selected; a reply you're halfway through won't be yanked back to the top.
+- **Low power**: e-ink doesn't emit light; background polling defaults to 20 seconds and can be set to 5–120 seconds to balance timeliness and battery.
+
+## Core features
+
+### See who is waiting for you
+
+![Board example: the waiting session is at the top; the right pane shows the current phase and the pending choice](doc/board-attention-en.png)
+
+<p align="center"><sub>Waiting for you · sample data</sub></p>
+
+When an agent explicitly asks for a choice, confirmation, or input, the session jumps to the top and the phone raises a separate alert. The same request won't re-alert on every poll and is cleared after you answer; **the choice is still made in the original session** — InkFinch never clicks Confirm for you.
+
+### Real progress, not guesses
+
+![Progress example: the right pane shows the current phase, start time, elapsed time, tool-call count, and running subtasks](doc/board-progress-en.png)
+
+<p align="center"><sub>Running · sample data</sub></p>
+
+The right pane shows the current phase, start time, elapsed time, and the tool-call count and subtasks that can be confirmed from tool records. When there isn't enough information, it shows only what is known and never presents the previous turn's reply as new progress. The board refreshes every 5 seconds; if the list reorders, it follows the selected session and won't yank a reply you're reading back to the top.
+
+### Replies on the phone
+
+![Reader example: the right pane renders Markdown headings, code blocks, and tables; the body scrolls](doc/board-reader-en.png)
+
+<p align="center"><sub>Markdown reader · sample data</sub></p>
+
+Markdown, code blocks, lists, and tables are rendered; the body scrolls. If a new turn hasn't produced a reply yet, the old body is labeled "Previous reply"; when a structured reply exists, the raw terminal view is collapsed by default and can be expanded.
+
+### Notification jump
+
+- **Mac notification**: click to return to the VS Code terminal, Codex conversation, DSH session, or system terminal tab that sent the alert.
+- **Phone notification**: tap to open the matching board session; it never sends a message or approves an action.
+
+Matching uses session identity and process information, not titles or window order; if there isn't exactly one target, it won't guess. Completion, failure, and waiting alerts are independent and deduplicated by session and turn.
+
+### Local only
+
+The phone and Mac connect directly; no cloud relay, Google Mobile Services, or always-on USB. InkFinch only reads local session records; it never types into a terminal or changes other tools' configuration.
+
+## Supported tools
+
+| Tool | Board and alerts | Mac notification click |
 | --- | --- | --- |
-| Claude Code CLI | 当前会话、回复、工具调用和子任务；识别选择与权限确认 | 配置 [Claude Hook](macos/README.md#claude-code-cli本地-vs-code) 和 [VS Code 扩展](tools/vscode/README.md)，定位本地集成终端 |
-| Codex 桌面版 | 近 30 分钟的本地用户会话，排除子任务和归档；读取回合状态、回复及可识别的结构化问题 | 通过 `codex://` 打开原对话，不需要插件 |
-| DeepSeek Harness（DSH）桌面版 | 近 10 分钟有实际回合活动的会话；识别提问和审批。只打开、恢复或改名不会重新计时 | 安装 [DSH 插件](tools/dsh/README.md)，按会话 ID 定位，不靠标题猜测 |
-| `pi` CLI | [pi 扩展](tools/README.md#pi-cli)提供回合状态、工具进度、回复和待输入提醒 | pi 扩展配合 VS Code 扩展，回到原终端 |
-| Antigravity CLI（`agy`） | 只读当前终端绑定的本机会话；显示进度、最终回复和确认的失败 | VS Code 用扩展；系统「终端」按 TTY 定位，首次可能需要自动化权限。无需 AGY 插件 |
-| Codex CLI、未安装扩展的 `pi` | 仅显示进程和可读取的 tmux 画面；「运行中」不代表正在生成回复 | 不提供可靠的回合完成提醒或定位 |
+| **Claude Code CLI** | Current session, replies, tool calls, and subtasks; recognizes choices and permission prompts | Configure the [Claude Hook](macos/README.md#claude-code-cli本地-vs-code) and [VS Code extension](tools/vscode/README.md) to focus the local integrated terminal |
+| **Codex desktop** | Local user sessions from the last 30 minutes, excluding subtasks and archived threads; reads turn state, replies, and recognizable structured questions | Opens the original conversation via `codex://`; no plugin needed |
+| **DeepSeek Harness (DSH)** | Sessions with actual turn activity in the last 10 minutes; recognizes questions and approvals. Opening, resuming, or renaming alone doesn't restart the timer | Install the [DSH plugin](tools/dsh/README.md); locates by session ID, not title |
+| **pi CLI** | The [pi extension](tools/README.md#pi-cli) reports turn state, tool progress, replies, and waiting-for-input alerts | pi extension + VS Code extension return to the original terminal |
+| **Antigravity CLI (`agy`)** | Read-only view of the local session bound to the current terminal; shows progress, the final reply, and confirmed failures | VS Code extension, or the system Terminal matched by TTY; may require Automation permission the first time. No AGY plugin needed |
+| **Codex CLI, pi without the extension** | Only the process and readable tmux pane; "running" doesn't mean a reply is being generated | No reliable completion alert or focus |
 
-墨雀只读观察 `agy`，不会启动它、代发消息或修改它的配置。Antigravity 桌面版暂不支持。不同工具的等待信号不同，普通问句、空闲或等待后台任务不会自动算作「需要你选择」。具体识别条件见[运行进度和手机待处理提醒](macos/README.md#运行进度和手机待处理提醒)。
+InkFinch observes `agy` read-only; it never launches it, sends messages, or changes its configuration. Antigravity desktop is not supported. Different tools signal waiting differently; a plain question, idle state, or waiting on a background task doesn't automatically count as "needs your choice." See [progress and phone alerts](macos/README.md#运行进度和手机待处理提醒) for details.
 
-## 快速开始
+## Plugins
 
-准备一台 Mac 和一部 **Android 10 或更新版本**的手机，连接同一个可信局域网。日常使用不需要 USB。当前发布版为 **墨雀 v0.5.0**，含 Android 0.5.0、Mac 后台服务 0.6.0 和可选的菜单栏 App。
+InkFinch ships purpose-built plugins and hooks for several tools to cover state detection and precise focus that generic notifications can't. **Install only what you need.**
 
-### 1. 在 Mac 上启动服务
+| Plugin / integration | What it does | When you need it |
+| --- | --- | --- |
+| **VS Code extension** `inkfinch.terminal-focus` | Focuses the matching VS Code integrated terminal from a Mac notification; doesn't guess by window order | Claude Code CLI, pi, or agy, if you want notifications to return to the original terminal |
+| **Claude Code Hook** | Sends turn-completed, failure, and notification events to the Mac app | Claude Code CLI, for desktop alerts and more accurate terminal focus |
+| **pi extension** `inkfinch.ts` | Reports turn state, tool progress, replies, and waiting-for-input alerts | pi CLI, if you want real state and Markdown replies on the board |
+| **DSH desktop plugin** `dsh-inkfinch` | Opens the original conversation by session ID from a notification; same-title sessions don't get mixed up | DSH desktop, if you want notifications to return to the original conversation |
 
-首次安装需要 Python 3.12 和网络连接。安装脚本优先使用 `~/.local/bin/python3.12`。已有该版本可跳过下面两行：
+All plugins live under [`tools/`](tools/README.md) in this repo; see the [plugin docs](tools/README.md) for install, version, and uninstall details. If you only use the phone board with Claude Code, Codex desktop, DSH, or AGY, you don't need any plugin. Codex desktop uses `codex://`; `agy` in the system Terminal is matched by TTY. **pi is the exception: without the extension it can only see the process, not real turn state.**
+
+## Quick start
+
+**You need**: macOS 13+ and an Android 10+ phone or e-ink device on the same trusted LAN. Apple Silicon can use the menu bar app directly; Intel Macs build from source. No USB is needed for daily use.
+
+**Just want the phone board first**: do steps 1 and 2; step 3 is optional Mac notifications and plugins.
+
+### 1. Start the background service on the Mac
+
+This is a one-time setup. The background service reads local AI tool session records, serves the phone board, and handles pairing.
+
+**Option A: menu bar app (recommended, Apple Silicon + macOS 13+)**
+
+1. Download [InkFinch-macOS-arm64.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/InkFinch-macOS-arm64.zip), then unzip it.
+2. Put `InkFinch.app` in `~/Applications/`. The paths below assume this location; `/Applications/` also works, but adjust paths accordingly.
+3. Open `InkFinch.app`. If macOS says it can't verify the developer, follow the [FAQ](#faq); don't disable system security checks.
+4. Click the bird icon in the menu bar →「安装后台服务」(Install background service). The first install creates a Python environment and needs network access; it usually takes a few minutes.
+5. If it reports that Python 3.12 is missing, run this first:
+
+    ```bash
+    brew install uv
+    uv python install 3.12
+    ```
+
+When it finishes, `curl -fsS http://127.0.0.1:8099/healthz` returning `ok` means the service is running. If the connection fails, click the bird icon →「打开控制台」(Open console) to check the logs.
+
+**Option B: background service only (Intel Mac or no menu bar app)**
+
+1. Download and unzip the [v0.5.0 source](https://github.com/maliaosaide/InkFinch/archive/refs/tags/v0.5.0.zip).
+2. In the project root, run:
+
+    ```bash
+    bash scripts/install-server.sh
+    ```
+
+The service is installed under `~/.local/share/inkfinch/`, managed by a user-level `launchd` job that starts at login. The installer prefers `~/.local/bin/python3.12`; if it's missing, install it with `brew install uv && uv python install 3.12` as above.
+
+Both options use the same background service; you don't need to install both. **Option B does not include the menu bar app, so it has no Mac desktop notifications; use Option A if you want notifications.** Reading DSH local records also needs `zstd`, and viewing tmux panes needs `tmux`; install them as needed:
 
 ```bash
-brew install uv
-uv python install 3.12
+brew install zstd   # DSH local records
+brew install tmux   # tmux panes
 ```
 
-**使用菜单栏 App**：Apple Silicon、macOS 13 及以上可下载 [InkFinch-macOS-arm64.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/InkFinch-macOS-arm64.zip)，解压后将 `InkFinch.app` 放入 `~/Applications/`。打开小鸟菜单，点「安装后台服务」。Mac 版采用本地临时签名，未公证；如系统拦截或使用 Intel Mac，请按 [Mac 构建说明](macos/README.md#构建与安装)从源码构建。
+### 2. Install the Android app and pair
 
-**只装后台服务**：下载并解压 [v0.5.0 源码](https://github.com/maliaosaide/InkFinch/archive/refs/tags/v0.5.0.zip)，在项目根目录运行：
+1. On the device, download [InkFinch-debug.apk](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/InkFinch-debug.apk).
+2. Open the APK from a file manager to install it. Android may ask to "allow apps from this source"; allow it for this install. This is a debug-signed build.
+3. In the Mac menu bar, choose「配对手机」→「开启配对」(Pair phone → Start pairing); a six-digit pairing code appears. If you installed only the background service, run this in a Mac terminal:
+
+    ```bash
+    cd ~/.local/share/inkfinch
+    ./venv/bin/python -m app.main --pair
+    ```
+
+4. Open InkFinch on the device, tap「扫描局域网」(Scan LAN), verify the Mac address, enter the six-digit code, and tap「配对」(Pair). The code is valid for 5 minutes.
+5. Allow notifications when the board opens. If there are running sessions, entries will start appearing in the left column.
+
+If the phone can't find the Mac, first confirm both devices are on the same Wi-Fi (guest networks and routers with AP isolation may not work), then enter `http://<Mac LAN IP>:8099` manually on the device. The board uses TCP `8099`, and UDP `9999` is used for discovery; the Mac firewall must allow both ports.
+
+### 3. Install optional plugins and enable desktop notifications
+
+This step requires the menu bar app (Option A); if you only installed the background service, there are no Mac notifications and you can skip it. Plugins are not required for the board: if you only use the phone board with Claude Code, Codex desktop, DSH, or AGY, you can skip them. See the [plugin docs](tools/README.md) for full details.
+
+#### 3.1 VS Code extension (return to the terminal for Claude Code / pi / agy)
+
+1. Download [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/inkfinch.terminal-focus-0.0.1.vsix).
+2. Open VS Code, go to the Extensions view, click the `...` menu → "Install from VSIX...", and choose the downloaded file.
+3. The extension requires VS Code `^1.150.0`; upgrade VS Code if yours is older. The first jump may ask you to confirm opening the link; allow it.
+
+Build from source:
 
 ```bash
-bash scripts/install-server.sh
+python3 scripts/build-vscode-extension.py
 ```
 
-两种方式使用同一套服务，不需要重复安装。服务安装在 `~/.local/share/inkfinch/`，由用户级 `launchd` 管理。`curl -fsS http://127.0.0.1:8099/healthz` 返回 `ok` 即表示服务已启动。读取 DSH 本地记录需要 `zstd`，查看 tmux 窗格需要 `tmux`，按需用 Homebrew 安装。
+The VSIX is written under `build/`.
 
-### 2. 安装 Android App 并配对
+#### 3.2 Claude Code Hook (completion / failure / waiting alerts)
 
-1. 在手机上下载 [InkFinch-debug.apk](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/InkFinch-debug.apk)，从文件管理器打开安装。当前为 Debug 签名版本。
-2. 在 Mac 的小鸟菜单选择「配对手机」，再点「开启配对」。只装了后台服务时，在 Mac 上运行下方命令获取六位码。
-3. 手机上打开「墨雀」，点「扫描局域网」，核对 Mac 地址，输入六位码并点「配对」。配对码 5 分钟内有效。进入看板后允许通知。
+Install the VS Code extension from 3.1 first. Then open Claude Code's `settings.json` (user-level `~/.claude/settings.json`, or project-level `.claude/settings.json`) and add the following three events under `hooks`. **Merge into your existing config; don't overwrite other hooks.** The JSON below only shows the new entries; don't replace your whole `settings.json` with it. If an event already has an array, append the new object.
 
-```bash
-cd ~/.local/share/inkfinch
-./venv/bin/python -m app.main --pair
+```json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 -I -B \"$HOME/Applications/InkFinch.app/Contents/Resources/server\" --claude-hook"
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 -I -B \"$HOME/Applications/InkFinch.app/Contents/Resources/server\" --claude-hook"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 -I -B \"$HOME/Applications/InkFinch.app/Contents/Resources/server\" --claude-hook"
+          }
+        ]
+      }
+    ]
+  }
+}
 ```
 
-扫描不到时，在手机上手动填写 `http://<Mac 的局域网 IP>:8099`。默认使用 TCP `8099` 提供服务，UDP `9999` 用于自动发现。
+If `InkFinch.app` isn't in `~/Applications/`, change the path in the command. Open a new Claude Code session for the hooks to take effect. To verify: finish tasks in two different terminals, click the notifications in reverse order, and each should return to its own terminal.
 
-### 3. 按需开启桌面通知
+#### 3.3 pi extension (turn state / replies / waiting alerts)
 
-Mac 菜单栏提供看板、控制台、配对、后台服务管理和通知设置。允许 macOS 通知后，按[插件说明](tools/README.md)安装需要的组件。只在手机看 Claude Code、Codex 桌面版、DSH 或 AGY，不需要安装 VS Code 扩展。
+1. Download [inkfinch.ts](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/inkfinch.ts), or use `tools/pi/inkfinch.ts` from the repo.
+2. Put the file in pi's extension directory (the example assumes it's in `~/Downloads`):
 
-退出菜单栏 App 会停止 Mac 通知，不会停止后台服务或手机看板。**停止后台服务**才会让手机离线。
+    ```bash
+    mkdir -p ~/.pi/agent/extensions
+    cp ~/Downloads/inkfinch.ts ~/.pi/agent/extensions/
+    ```
 
-## 从旧版升级
+3. Run `/reload` in pi, or restart pi. Built for pi 1.5.0; don't copy the test files.
+4. To return from a Mac notification to the VS Code terminal running pi, install the VS Code extension from 3.1 as well.
 
-从 v0.4.x 升级，请同时更新 **Mac 后台服务和 Android App**。只更换菜单栏 App 不会更新已经部署的采集程序。
+#### 3.4 DSH desktop plugin (return to the original conversation by session ID)
 
-1. 下载新版本源码，在项目根目录重新运行 `bash scripts/install-server.sh`。脚本会更新服务和看板并短暂重启后台，保留已有配对和轮询设置。
-2. 使用菜单栏 App 时，先退出旧 App，再将新版放到 `~/Applications/`。使用 pi 的用户请同步更新 `inkfinch.ts`，再执行 `/reload` 或重启 pi。
-3. 用新 APK 覆盖安装手机端，打开一次墨雀，确认通知权限。GitHub 上的 v0.4.2 和 v0.5.0 附件使用相同的 Android 签名证书。
+Requires Node.js.
 
-## 提醒时机和隐私
+1. Download [dsh-inkfinch-0.1.0.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/dsh-inkfinch-0.1.0.zip).
+2. Start DeepSeek Harness once, then quit it completely with `⌘Q`.
+3. Unzip it, enter the directory, and install:
 
-- 手机后台轮询默认 **20 秒**，可在「设置」中调到 **5–120 秒**。设为 5 秒会更快，也更耗电。手机重启后，打开一次墨雀恢复监控。
-- 如果一个问题在两次轮询之间已经解决，手机不会补发。对于提供回合标识和结束时间的工具，手机不必先看到「运行中」也能提醒；首次轮询不补发历史完成记录。同一会话连跑多轮时，手机只追踪最新一轮。
-- 手机和 Mac 的通知都可能出现在锁屏上。看板能显示项目路径、代码、回复和部分终端输出；**默认使用明文 HTTP，请只在可信局域网中使用，不要映射到公网**。不要分享配对码或带访问凭据的链接。
+    ```bash
+    cd dsh-inkfinch
+    node install.mjs
+    ```
 
-## 开发与校验
+4. Reopen DSH and InkFinch. The plugin only installs for the desktop `desktop` configuration; no VS Code or pi extension is needed. Reading DSH local records also needs `zstd` (`brew install zstd`).
 
-- [Android 构建、安装与测试](android/README.md) · [Mac App 构建与通知配置](macos/README.md) · [VS Code、pi、DSH 插件](tools/README.md)
-- [发布附件及 SHA-256 校验文件](https://github.com/maliaosaide/InkFinch/releases/tag/v0.5.0) · [后续计划（未上线）](doc/ROADMAP.md) · [Apache-2.0 许可证](LICENSE)
+#### 3.5 Enable macOS notifications
 
-## 友情链接
+After installing the plugins you need, click the bird icon →「通知设置」(Notification settings) and allow InkFinch notifications in System Settings. Completion, failure, and waiting alerts will then appear on the Mac.
 
-[LINUX DO](https://linux.do/)
+**Final check**: `curl -fsS http://127.0.0.1:8099/healthz` returns `ok`; the phone board shows local sessions; if you installed notification plugins, finishing a task should produce a Mac notification that returns to the original session when clicked.
+
+Quitting the menu bar app stops Mac notifications only; **stopping the background service** takes the device offline.
+
+## Important notes
+
+These affect how timely alerts are and what the board can show; check them before use:
+
+- **Polling cadence**: the phone checks every 20 seconds by default; set it to 5–120 seconds in Settings. 5 seconds is more timely but uses more battery. After a reboot, open InkFinch once to resume monitoring.
+- **No backfill**: a request resolved between two polls is not re-alerted; the first poll doesn't backfill historical completions. When a session runs multiple turns, only the latest turn is tracked.
+- **Visible on the lock screen**: phone and Mac notifications may appear on the lock screen. The board can show project paths, code, replies, and some terminal output.
+- **Trusted LAN only**: HTTP is plaintext by default. Don't expose it to the public internet, and don't share pairing codes or links containing access credentials.
+
+## FAQ
+
+**Can't find the Mac from the phone?**<br>
+Confirm both devices are on the same LAN, then enter `http://<Mac LAN IP>:8099` manually. Check that the Mac firewall allows TCP `8099`; discovery uses UDP `9999`.
+
+**Why don't Codex CLI and pi without the extension show completion alerts?**<br>
+In those cases InkFinch can only see the process and a readable tmux pane; "running" doesn't mean a reply is being generated. Install the matching [plugin](tools/README.md) if you need reliable turn state, replies, and waiting alerts.
+
+**macOS won't open InkFinch.app?**<br>
+The release only ships an Apple Silicon build signed with a local temporary certificate, not notarized. Build from source instead; don't disable system security checks.
+
+**Will InkFinch send messages or approve actions for me?**<br>
+No. Choices, confirmations, and input all happen in the original session; InkFinch only observes and never types into a terminal.
+
+## Development
+
+Build, install, and test commands live in the per-component docs; this is an index. Some linked docs are currently in Chinese.
+
+- [Android client](android/README.md): build the APK, install, notifications, and volume-key tests.
+- [Mac app](macos/README.md): menu bar app build, background service, notification focus, and limitations.
+- [Plugin overview](tools/README.md): choosing and installing the VS Code, pi, and DSH integrations.
+- [VS Code extension](tools/vscode/README.md): terminal-focus protocol, install, and uninstall.
+- [DSH desktop plugin](tools/dsh/README.md): install, backup, and uninstall.
+- [pi extension](tools/README.md#pi-cli): file location, `/reload`, and compatibility.
+- [Release assets and SHA-256 checksums](https://github.com/maliaosaide/InkFinch/releases/tag/v0.5.0): APK, macOS app, and plugins.
+
+## License
+
+This project is licensed under [AGPL-3.0](LICENSE).

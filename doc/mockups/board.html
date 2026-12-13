@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InkFinch 看板示意</title>
+<!--
+  看板示意图的源文件。所有项目名、路径、回复和数字均为虚构示例，请勿替换为真实会话。
+  直接复用 server/web/app.css 与 server/web/board.js，保证示意与实际看板一致。
+
+  渲染方式：在 853×419（DPR 2）的横屏视口中打开：
+    doc/mockups/board.html?scene=attention
+    doc/mockups/board.html?scene=progress
+    doc/mockups/board.html?scene=reader
+  原始截图保存到 doc/mockups/raw/；再用 frame.html?src=... 在 949×515（DPR 2）
+  中截取展示框版本，保存为 doc/board-attention.png 等。
+-->
+<link rel="stylesheet" href="../../server/web/app.css">
+<style>
+  /* 仅示意页：冻结尺寸，隐藏滚动条，避免截图时受浏览器窗口影响。 */
+  html, body { height: 100%; }
+  #app { height: 100%; }
+  #detail { scrollbar-width: none; }
+  #detail::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body class="board">
+<div id="app">
+  <div id="list">
+    <header>
+      <span class="summary"><img src="../../server/web/inkfinch.svg" width="22" height="22" alt=""><span id="head">加载中…</span></span>
+      <a id="set" href="#">设置</a>
+    </header>
+    <div class="items" id="items"></div>
+  </div>
+  <div id="detail"><div class="empty">选一个终端</div></div>
+</div>
+
+<script>
+  // 固定示意时钟：09:36:12，进度从 09:33:36 开始，保证每次截图完全一致。
+  const clock = new Date();
+  clock.setHours(9, 36, 12, 0);
+  Date.now = () => clock.getTime();
+
+  const scene = new URLSearchParams(location.search).get('scene') || 'attention';
+  const now = Date.now();
+  const ago = seconds => now - seconds * 1000;
+  const started = seconds => now - seconds * 1000;
+
+  const idleReply = [
+    '## 离线搜索结果',
+    '',
+    '断网后仍可搜索已经缓存的笔记，恢复连接后自动补齐。核心改动在 `search-cache.ts`：',
+    '',
+    '```ts',
+    'const search = (q: string, notes: Note[]) =>',
+    '  notes.filter(n => n.cached && n.body.includes(q));',
+    '```',
+    '',
+    '| 场景 | 行为 |',
+    '| --- | --- |',
+    '| 断网 | 只搜索本地缓存 |',
+    '| 恢复连接 | 后台补齐索引 |',
+  ].join('\n');
+
+  const scenes = {
+    attention: [
+      {
+        id: 'album', kind: 'cc', state: 'waiting', attentionKind: 'choice', attentionId: 'ask-1',
+        title: '旅行相册', hint: '选择相册同步方式', tty: 'ttys003', cwd: 'album-sync',
+        since: ago(16), detailFmt: 'md',
+        progress: { phase: '正在调用工具 · AskUserQuestion', startedAt: started(156), completedTools: 8 },
+        detail: [
+          '## 需要你选择同步方式',
+          '',
+          '新相册有两台设备可以接收，请选择这次同步的目标。',
+          '',
+          '- **仅 Wi-Fi 同步**：省流量，离开 Wi-Fi 后需要手动重试',
+          '- **始终同步**：更及时，但会使用移动数据',
+          '',
+          '选好后我会继续导入。',
+        ].join('\n'),
+      },
+      {
+        id: 'recipes', kind: 'dsh', state: 'running',
+        title: '整理食谱索引', hint: '', tty: '', cwd: 'recipes',
+        since: ago(22),
+        progress: { phase: '正在调用工具 · Read', startedAt: started(156), completedTools: 8 },
+        subs: [{ type: 'codex', desc: '核对食材别名', finished: false, age: 18 }],
+      },
+      {
+        id: 'notes', kind: 'cc', state: 'running',
+        title: '给笔记加离线搜索', hint: '检查断网后的索引逻辑', tty: 'ttys004', cwd: 'notes-sync',
+        since: ago(54),
+        progress: { phase: '正在调用工具 · Grep', startedAt: started(48), completedTools: 3 },
+      },
+      { id: 'trip', kind: 'codex', state: 'idle', title: '导出行程单', hint: '桌面端', tty: '', cwd: 'trip-export', since: ago(120) },
+      { id: 'layout', kind: 'pi', state: 'idle', title: '排版检查', hint: '', tty: 'ttys006', cwd: 'layout-check', since: ago(240) },
+      { id: 'search', kind: 'agy', state: 'idle', title: '搜索建议', hint: '', tty: 'ttys008', cwd: 'search-hints', since: ago(420) },
+    ],
+
+    progress: [
+      {
+        id: 'album', kind: 'cc', state: 'waiting', attentionKind: 'choice', attentionId: 'ask-1',
+        title: '旅行相册', hint: '选择相册同步方式', tty: 'ttys003', cwd: 'album-sync',
+        since: ago(16),
+        progress: { phase: '正在调用工具 · AskUserQuestion', startedAt: started(156), completedTools: 8 },
+      },
+      {
+        id: 'recipes', kind: 'dsh', state: 'running',
+        title: '整理食谱索引', hint: '', tty: '', cwd: 'recipes',
+        since: ago(22), detailFmt: 'md',
+        progress: { phase: '正在调用工具 · Read', startedAt: started(156), completedTools: 8 },
+        subs: [{ type: 'codex', desc: '核对食材别名', finished: false, age: 18 }],
+        detail: [
+          '## 已完成',
+          '',
+          '- 扫描 42 个 Markdown 食谱文件',
+          '- 统一食材名称为小写',
+          '- 生成 `index.json`',
+        ].join('\n'),
+      },
+      {
+        id: 'notes', kind: 'cc', state: 'running',
+        title: '给笔记加离线搜索', hint: '检查断网后的索引逻辑', tty: 'ttys004', cwd: 'notes-sync',
+        since: ago(54),
+        progress: { phase: '正在调用工具 · Grep', startedAt: started(48), completedTools: 3 },
+      },
+      { id: 'trip', kind: 'codex', state: 'idle', title: '导出行程单', hint: '桌面端', tty: '', cwd: 'trip-export', since: ago(120) },
+      { id: 'layout', kind: 'pi', state: 'idle', title: '排版检查', hint: '', tty: 'ttys006', cwd: 'layout-check', since: ago(240) },
+    ],
+
+    reader: [
+      {
+        id: 'notes', kind: 'cc', state: 'idle',
+        title: '给笔记加离线搜索', hint: '检查断网后的索引逻辑', tty: 'ttys004', cwd: 'notes-sync',
+        since: ago(54), detailFmt: 'md', detail: idleReply,
+      },
+      {
+        id: 'recipes', kind: 'dsh', state: 'running',
+        title: '整理食谱索引', hint: '', tty: '', cwd: 'recipes',
+        since: ago(22),
+        progress: { phase: '正在调用工具 · Read', startedAt: started(156), completedTools: 8 },
+      },
+      { id: 'trip', kind: 'codex', state: 'idle', title: '导出行程单', hint: '桌面端', tty: '', cwd: 'trip-export', since: ago(120) },
+      { id: 'layout', kind: 'pi', state: 'idle', title: '排版检查', hint: '', tty: 'ttys006', cwd: 'layout-check', since: ago(240) },
+      { id: 'search', kind: 'agy', state: 'idle', title: '搜索建议', hint: '', tty: 'ttys008', cwd: 'search-hints', since: ago(420) },
+    ],
+  };
+
+  const rows = scenes[scene] || scenes.attention;
+
+  // 截图为静态示意：冻结 5 秒轮询，避免用时和“几秒前”在截图时跳动。
+  window.setInterval = () => 0;
+  window.fetch = async () => ({
+    ok: true, status: 200,
+    json: async () => ({ rows }),
+  });
+
+  // 部分场景需要选中第二行（例如运行中进度）。
+  if (scene === 'progress') {
+    window.addEventListener('load', () => openSession('recipes', false));
+  }
+</script>
+<script src="../../server/web/board.js"></script>
+</body>
+</html>

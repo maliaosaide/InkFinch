@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>墨雀看板示意 · 展示框</title>
+<!--
+  给看板截图加统一的展示框。用法：
+    doc/mockups/frame.html?src=board-attention.png
+  在 949×515（DPR 2）的视口中截图，屏幕区域保持 853×419。
+-->
+<style>
+  :root { color-scheme: light; }
+  html, body { margin: 0; height: 100%; background: #f4f3ef; }
+  body { display: flex; align-items: center; justify-content: center; }
+  .screen {
+    width: 853px; height: 419px; overflow: hidden; background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .10), 0 18px 45px rgba(0, 0, 0, .16);
+  }
+  img { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+  <div class="screen"><img id="shot" alt=""></div>
+  <script>
+    const src = new URLSearchParams(location.search).get('src') || '';
+    document.getElementById('shot').src = src;
+  </script>
+</body>
+</html>
