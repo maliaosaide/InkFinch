@@ -10,7 +10,7 @@
   <strong>InkFinch (墨雀) turns a spare Android phone or e-ink device into a status board for AI coding sessions on your Mac.</strong>
 </p>
 
-<p align="center">
+<p>
   See which turn is running, which one finished, and which one is waiting for you — at a glance, with the device sitting next to your keyboard.<br>
   Built for e-ink: high-contrast black and white, no animations, and no redraws when nothing changes. Page turns scroll the reply only.<br>
   Tap a phone notification to read the reply; click a Mac notification to jump straight back to the VS Code terminal, Codex conversation, or DSH session that sent it.
