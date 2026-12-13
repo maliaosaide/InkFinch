@@ -15,10 +15,11 @@ import org.json.JSONObject
 
 class PollService : Service() {
 
-    private var running = true
+    @Volatile private var running = true
     private var thread: Thread? = null
-    private val prevState = HashMap<String, String>()
-    private val prevErr = HashMap<String, String>()
+    @Volatile private var connected = true
+    private val turnAlerts = TurnAlerts()
+    private var lastPoll = 0L
 
     companion object {
         private const val CH_STATUS = "agentdesk_status"
@@ -26,6 +27,8 @@ class PollService : Service() {
         private const val CH_ALERT = "agentdesk_alert2"
         private const val CH_ALERT_LEGACY = "agentdesk_alert"
         private const val SERVICE_ID = 1001
+        private const val PROMPT_TAG = "inkfinch.prompt."
+        private const val PROMPT_ID = 1002
         private const val DEFAULT_POLL_SEC = 20
         private var nextId = 2000
     }
@@ -33,21 +36,37 @@ class PollService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannels()
+        // 服务重建时接管仍在通知栏的请求，既不重响，也能在处理后撤下。
+        for (n in getSystemService(NotificationManager::class.java).activeNotifications) {
+            val tag = n.tag ?: continue
+            if (n.id == PROMPT_ID && tag.startsWith(PROMPT_TAG)) {
+                turnAlerts.observePrompt(tag.removePrefix(PROMPT_TAG))
+            }
+        }
     }
 
+    private fun boardIntent(requestCode: Int, sessionId: String? = null): PendingIntent {
+        val intent = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (sessionId != null) {
+            // 服务重启后 requestCode 可能重用；不同会话的通知仍需指向各自的原会话。
+            intent.action = "com.agentdesk.app.SESSION.$sessionId"
+            intent.putExtra(MainActivity.EXTRA_SESSION, sessionId)
+        }
+        return PendingIntent.getActivity(this, requestCode, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    private fun statusNotification(): Notification = Notification.Builder(this, CH_STATUS)
+        .setContentTitle("${getString(R.string.app_name)} 运行中")
+        .setContentText(if (connected) "正在监视终端状态" else "连接中断，正在自动重试")
+        .setSmallIcon(R.drawable.ic_notification)
+        .setOngoing(true)
+        .setContentIntent(boardIntent(0))
+        .build()
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val pi = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-        val n = Notification.Builder(this, CH_STATUS)
-            .setContentTitle("${getString(R.string.app_name)} 运行中")
-            .setContentText("正在监视终端状态")
-            .setSmallIcon(R.drawable.ic_notification)
-            .setOngoing(true)
-            .setContentIntent(pi)
-            .build()
-        startForeground(SERVICE_ID, n)
+        startForeground(SERVICE_ID, statusNotification())
         if (thread == null) {
             thread = Thread { loop() }.also { it.start() }
         }
@@ -79,50 +98,70 @@ class PollService : Service() {
 
     private fun loop() {
         while (running) {
-            var nextMs = DEFAULT_POLL_SEC * 1000L
-            try {
-                nextMs = pollOnce()
-            } catch (_: Exception) {
+            val nextMs = try { pollOnce() } catch (_: Exception) { null }
+            if (running && connected != (nextMs != null)) {
+                connected = nextMs != null
+                getSystemService(NotificationManager::class.java).notify(SERVICE_ID, statusNotification())
             }
-            Thread.sleep(nextMs)
+            Thread.sleep(nextMs ?: DEFAULT_POLL_SEC * 1000L)
         }
     }
 
     // 返回下一轮该等多久：间隔由服务端 /api.json 的 pollSec 决定，设置页可改。
-    private fun pollOnce(): Long {
-        val fallback = DEFAULT_POLL_SEC * 1000L
+    private fun pollOnce(): Long? {
         val server = Prefs.server(this)
         val token = Prefs.token(this)
-        if (server.isEmpty() || token.isEmpty()) return fallback
-        val body = Net.get("${server.trimEnd('/')}/api.json?token=$token") ?: return fallback
+        if (server.isEmpty() || token.isEmpty()) return null
+        val body = Net.get("${server.trimEnd('/')}/api.json?token=$token") ?: return null
         val json = JSONObject(body)
-        val rows = json.optJSONArray("rows") ?: return fallback
+        val rows = json.optJSONArray("rows") ?: return null
         val nextMs = json.optInt("pollSec", DEFAULT_POLL_SEC).coerceIn(5, 120) * 1000L
         Log.d("InkFinch", "poll: ${rows.length()} rows, next in ${nextMs / 1000}s")
+        val activePrompts = mutableSetOf<String>()
         for (i in 0 until rows.length()) {
             val r = rows.optJSONObject(i) ?: continue
-            val key = "${r.optString("kind")}|${r.optString("tty")}|${r.optString("cwd")}|${r.optString("title")}"
-            val state = r.optString("state")
+            val id = r.getString("id")
+            val waiting = r.optString("state") == "waiting"
+            val prompt = r.optString("attentionId")
+            if (waiting && prompt.isNotBlank()) {
+                activePrompts.add(prompt)
+                if (turnAlerts.observePrompt(prompt)) {
+                    val action = when (r.optString("attentionKind")) {
+                        "choice" -> "需要你选择"
+                        "approval" -> "需要你确认"
+                        else -> "需要你输入"
+                    }
+                    alert(id, "$action · ${r.optString("kind")}",
+                        r.optString("title").ifBlank { "请回到原会话处理" }.take(120), false, prompt)
+                }
+            }
+            // 等待用户时回合尚未结束，不能把它当成“跑完了”。
+            val busy = waiting || r.optString("state") == "running"
             val err = r.optString("err")
-            val before = prevState[key]
-            if (before == "running" && state != "running") {
-                alert("跑完了 · ${r.optString("title")}",
-                    (r.optString("snippet").ifEmpty { "等你处理" }).take(120))
+            val turnId = r.optString("turnId")
+            val notify = if (turnId.isNotEmpty()) {
+                turnAlerts.record(id, turnId, busy, r.optLong("finishedAt"), lastPoll)
+            } else {
+                turnAlerts.recordState(id, busy, err)
             }
-            if (err.isNotEmpty() && err != prevErr[key]) {
-                alert("出错 · ${r.optString("title")}", err.take(120), high = true)
-            }
-            prevState[key] = state
-            prevErr[key] = err
+            if (!notify) continue
+            val title = if (err.isEmpty()) "跑完了" else "出错"
+            val text = err.ifEmpty { r.optString("snippet").ifEmpty { "等你处理" } }
+            alert(id, "$title · ${r.optString("title")}", text.take(120), err.isNotEmpty())
         }
+        // 只用完整、成功的轮询解除提醒。断网不能被当成“用户已回答”。
+        val manager = getSystemService(NotificationManager::class.java)
+        for (id in turnAlerts.resolvedPrompts(activePrompts)) {
+            manager.cancel(PROMPT_TAG + id, PROMPT_ID)
+        }
+        lastPoll = json.optLong("serverTime")
         return nextMs
     }
 
-    private fun alert(title: String, text: String, high: Boolean = false) {
-        val pi = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
+    private fun alert(sessionId: String, title: String, text: String, high: Boolean, prompt: String? = null) {
+        // PendingIntent 不按 extras 区分，不能让后一条通知覆盖前一条的会话。
+        val notificationId = nextId++
+        val pi = boardIntent(notificationId, sessionId)
         val n = Notification.Builder(this, CH_ALERT)
             .setContentTitle(title)
             .setContentText(text)
@@ -131,8 +170,14 @@ class PollService : Service() {
             .setAutoCancel(true)
             .setContentIntent(pi)
             .build()
-        getSystemService(NotificationManager::class.java).notify(nextId++, n)
-        Log.i("InkFinch", "notify: $title / ${text.take(60)}")
+        val manager = getSystemService(NotificationManager::class.java)
+        if (prompt != null) {
+            manager.notify(PROMPT_TAG + prompt, PROMPT_ID, n)
+            Log.i("InkFinch", "notify: prompt")
+        } else {
+            manager.notify(notificationId, n)
+            Log.i("InkFinch", "notify: ${if (high) "error" else "done"}")
+        }
     }
 
     override fun onDestroy() {

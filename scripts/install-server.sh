@@ -12,13 +12,10 @@ PLIST="$HOME/Library/LaunchAgents/com.agentdesk.server.plist"
 PY="$HOME/.local/bin/python3.12"
 [ -x "$PY" ] || PY="/usr/bin/python3"
 
-# ---- 1. 复制源码（后端 app/ + 静态前端 web/）
-mkdir -p "$RUNTIME" "$HOME/Library/Logs"
-rm -rf "$RUNTIME/app" "$RUNTIME/web"
-cp -R "$ROOT/server/app" "$RUNTIME/app"
-# 别把本地的 __pycache__ 带过去（可能来自不同 Python 版本）
-find "$RUNTIME/app" -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null || true
-cp -R "$ROOT/server/web" "$RUNTIME/web"
+# ---- 1. 仓库和 App 共用同一安装入口，按文件更新，不清空已有运行目录。
+mkdir -p "$RUNTIME/app" "$RUNTIME/web" "$HOME/Library/Logs" "$HOME/Library/LaunchAgents"
+cp "$ROOT/server/app/"*.py "$RUNTIME/app/"
+cp "$ROOT/server/web/"*.{html,js,css,svg} "$RUNTIME/web/"
 
 # ---- 2. 依赖环境（只在 requirements.txt 变化时重装）
 if [ ! -x "$VENV/bin/python" ]; then

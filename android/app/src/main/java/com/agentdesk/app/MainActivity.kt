@@ -3,13 +3,16 @@ package com.agentdesk.app
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebSettings
 import android.webkit.WebViewClient
@@ -20,11 +23,26 @@ import androidx.appcompat.app.AppCompatActivity
 import android.widget.TextView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
 
+    companion object {
+        const val EXTRA_SESSION = "sessionId"
+    }
+
+    private var requestedSession: String? = null
+    private var pageFailed = false
+    private val retryPage = Runnable { web?.loadUrl(pageUrl()) }
     private var web: WebView? = null
     private var errorPanel: View? = null
+    private var onBoard = false
+    private val pendingPages = mutableListOf<Int>()
+
+    private val pageDetailScript by lazy {
+        resources.openRawResource(R.raw.page_detail).bufferedReader().use { it.readText() }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,7 +53,7 @@ class MainActivity : AppCompatActivity() {
         }
         askNotificationPermission()
 
-        val root = FrameLayout(this)
+        val root = FrameLayout(this).apply { keepScreenOn = true }
         val w = WebView(this)
         w.settings.apply {
             javaScriptEnabled = true
@@ -44,7 +62,7 @@ class MainActivity : AppCompatActivity() {
             useWideViewPort = true
             loadWithOverviewMode = true
             // 服务端据此识别"这是手机 App"，把服务端控制台藏起来（只在 Mac 上用）。
-            userAgentString = userAgentString + " AgentDeskApp/0.4"
+            userAgentString = userAgentString + " AgentDeskApp/0.5"
         }
         // 页面里的自定义 scheme：设置页改服务器地址 / 打开原生配对页。
         w.webViewClient = object : WebViewClient() {
@@ -55,13 +73,25 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
 
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                view?.removeCallbacks(retryPage)
+                pageFailed = false
+                onBoard = false
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
+                if (pageFailed) return
                 errorPanel?.visibility = View.GONE
+                onBoard = url == pageUrl()
+                if (onBoard) openRequestedSession()
             }
 
             override fun onReceivedError(view: WebView?, req: WebResourceRequest?, err: WebResourceError?) {
-                if (req?.isForMainFrame != true) return
-                errorPanel?.visibility = View.VISIBLE
+                if (req?.isForMainFrame == true) showConnectionError()
+            }
+
+            override fun onReceivedHttpError(view: WebView?, req: WebResourceRequest?, res: WebResourceResponse?) {
+                if (req?.isForMainFrame == true) showConnectionError()
             }
         }
         root.addView(w, FrameLayout.LayoutParams(
@@ -73,6 +103,7 @@ class MainActivity : AppCompatActivity() {
         }
         web = w
         setContentView(root)
+        requestedSession = intent.getStringExtra(EXTRA_SESSION)
         w.loadUrl(pageUrl())
         ContextCompat.startForegroundService(this, Intent(this, PollService::class.java))
     }
@@ -80,35 +111,80 @@ class MainActivity : AppCompatActivity() {
     private fun pageUrl(): String =
         "${Prefs.server(this).trimEnd('/')}/?token=${Prefs.token(this)}"
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        requestedSession = intent.getStringExtra(EXTRA_SESSION) ?: return
+        if (onBoard) openRequestedSession() else web?.loadUrl(pageUrl())
+    }
+
+    private fun openRequestedSession() {
+        val id = requestedSession ?: return
+        requestedSession = null
+        web?.evaluateJavascript("window.openSession && window.openSession(${JSONObject.quote(id)})", null)
+    }
+
+    private fun showConnectionError() {
+        pageFailed = true
+        onBoard = false
+        errorPanel?.visibility = View.VISIBLE
+        web?.removeCallbacks(retryPage)
+        if (lifecycle.currentState == Lifecycle.State.RESUMED) web?.postDelayed(retryPage, 5000)
+    }
+
+    private fun canPageDetail() = onBoard && hasWindowFocus() &&
+        lifecycle.currentState == Lifecycle.State.RESUMED && errorPanel?.visibility == View.GONE
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val direction = when (event.keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP -> 1
+            KeyEvent.KEYCODE_VOLUME_DOWN -> -1
+            else -> return super.dispatchKeyEvent(event)
+        }
+        if (!canPageDetail()) return super.dispatchKeyEvent(event)
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            pendingPages.add(direction)
+            if (pendingPages.size == 1) web?.postOnAnimation(flushDetailPages)
+        }
+        // 松开时不再翻页；即使正文已经到头，也不让按键调节系统音量。
+        return true
+    }
+
+    // 旋钮快转时每帧只更新一次。逐格处理边界，避免到顶后反转被抵消。
+    private val flushDetailPages = Runnable {
+        if (canPageDetail()) {
+            web?.evaluateJavascript("($pageDetailScript)([${pendingPages.joinToString()}])", null)
+        }
+        pendingPages.clear()
+    }
+
+    override fun onPause() {
+        web?.removeCallbacks(retryPage)
+        web?.removeCallbacks(flushDetailPages)
+        pendingPages.clear()
+        super.onPause()
+    }
+
     private fun handleScheme(url: String) {
         when {
-            url.startsWith("agentdesk://pair") ->
-                startActivity(Intent(this, PairingActivity::class.java))
-            url.startsWith("agentdesk://server") -> {
+            url.startsWith("agentdesk://pair") || url.startsWith("agentdesk://server") -> {
                 val addr = Uri.parse(url).getQueryParameter("addr")
                     ?.trim()?.trimEnd('/').orEmpty()
                 if (addr.startsWith("http://") || addr.startsWith("https://")) changeServer(addr)
+                else startActivity(Intent(this, PairingActivity::class.java))
             }
             url.startsWith("agentdesk://settings") ->
                 startActivity(Intent(this, PairingActivity::class.java))
         }
     }
 
-    /** 改服务器地址：先拿原 token 试新地址（可能只是 IP 变了），不行就清 token 去配对。 */
+    // 不把旧凭据发给新地址。只有 PairingActivity 配对成功才写入新配置。
     private fun changeServer(addr: String) {
-        val token = Prefs.token(this)
-        Prefs.save(this, addr, token)
-        Thread {
-            val ok = Net.get("$addr/api.json?token=$token", 6000) != null
-            runOnUiThread {
-                if (ok) {
-                    web?.loadUrl(pageUrl())
-                } else {
-                    Prefs.save(this, addr, "")
-                    startActivity(Intent(this, PairingActivity::class.java))
-                }
-            }
-        }.start()
+        if (addr == Prefs.server(this).trimEnd('/')) {
+            web?.loadUrl(pageUrl())
+        } else {
+            startActivity(Intent(this, PairingActivity::class.java)
+                .putExtra(PairingActivity.EXTRA_SERVER, addr))
+        }
     }
 
     private fun buildErrorPanel(): View {
@@ -146,13 +222,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        val server = Prefs.server(this)
-        val token = Prefs.token(this)
-        if (server.isEmpty() || token.isEmpty()) {
-            startActivity(Intent(this, PairingActivity::class.java))
-            return
-        }
-        web?.loadUrl(pageUrl())
+        // 正常返回沿用当前 WebView，保留选中会话和阅读位置。
+        if (pageFailed) retryPage.run()
     }
 
     override fun onDestroy() {

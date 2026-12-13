@@ -1,0 +1,18 @@
+{
+  "name": "terminal-focus",
+  "displayName": "InkFinch Terminal Focus",
+  "description": "让墨雀按进程号定位并显示本窗口的集成终端；不读取标题或内容，不向终端输入。",
+  "publisher": "inkfinch",
+  "version": "0.0.1",
+  "license": "Apache-2.0",
+  "engines": { "vscode": "^1.150.0" },
+  "categories": ["Other"],
+  "extensionKind": ["ui"],
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished", "onUri"],
+  "capabilities": {
+    "virtualWorkspaces": true,
+    "untrustedWorkspaces": { "supported": true }
+  },
+  "scripts": { "test": "node --test test/*.test.js" }
+}

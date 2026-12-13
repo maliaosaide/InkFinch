@@ -11,8 +11,8 @@ android {
         applicationId = "com.agentdesk.app"
         minSdk = 29
         targetSdk = 34
-        versionCode = 5
-        versionName = "0.4.1"
+        versionCode = 7
+        versionName = "0.5.0"
     }
 
     buildTypes {
@@ -28,4 +28,5 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
+    testImplementation("junit:junit:4.13.2")
 }

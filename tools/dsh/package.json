@@ -1,0 +1,29 @@
+{
+  "name": "dsh-inkfinch",
+  "version": "0.1.0",
+  "description": "让墨雀通知定位到 DeepSeek Harness 桌面端的原会话",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": ["index.js", "bridge.js", "client.js", "cordis.patch.yml"],
+  "engines": { "dsh": "0.2.3-alpha.2 || 0.2.2-rc.1" },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-api-workspace-controller",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    }
+  },
+  "scripts": { "test": "node --test test/*.test.js" }
+}

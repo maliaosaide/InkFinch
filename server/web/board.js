@@ -1,6 +1,8 @@
 // 看板：5 秒轮询 /api.json，数据没变就不重绘（墨水屏），重绘保住滚动位置。
 const TOKEN = new URLSearchParams(location.search).get('token') || '';
-let data = null, sel = null, lastSig = '', resetScroll = false;
+let data = [], sel = null, lastSig = '', requested = null;
+let lastUpdate = 0, polling = false;
+const positions = new Map();
 
 document.getElementById('set').href = 'settings?token=' + encodeURIComponent(TOKEN);
 
@@ -118,15 +120,51 @@ function age(ms) {
   return Math.round(s / 86400) + '天';
 }
 
-function render() {
-  const items = data || [];
-  const run = items.filter(x => x.state === 'running').length;
-  document.getElementById('head').textContent = run + ' 在跑 · ' + (items.length - run) + ' 等你';
+function duration(start) {
+  const seconds = Math.max(0, Math.floor((Date.now() - start) / 1000));
+  if (seconds < 60) return seconds + ' 秒';
+  if (seconds < 3600) return Math.floor(seconds / 60) + ' 分 ' + seconds % 60 + ' 秒';
+  return Math.floor(seconds / 3600) + ' 小时 ' + Math.floor(seconds / 60) % 60 + ' 分';
+}
+
+function progressHtml(x) {
+  const p = x.progress;
+  if (!p) return '';
+  const facts = [];
+  if (Number.isFinite(p.startedAt) && p.startedAt > 0) {
+    const start = new Date(p.startedAt).toTimeString().slice(0, 8);
+    facts.push(start + ' 开始', '已用时 <span data-start="' + p.startedAt + '">' + duration(p.startedAt) + '</span>');
+  }
+  if (Number.isInteger(p.completedTools) && p.completedTools > 0) facts.push('已完成 ' + p.completedTools + ' 次工具调用');
+  const active = (x.subs || []).filter(s => !s.finished).length;
+  if (active) facts.push(active + ' 个子任务正在运行');
+  return '<div class="progress"><strong>' + esc(p.phase) + '</strong>'
+    + (facts.length ? '<div class="facts">' + facts.map(f => '<span>' + f + '</span>').join('') + '</div>' : '')
+    + (x.attentionId ? '<div>请在原会话中处理</div>' : '') + '</div>';
+}
+
+// 通知可能先于第一次轮询到达，等下一份有效列表再定位。
+function openSession(id, fromNotification = true) {
+  const index = data.findIndex(x => x.id === id);
+  requested = index < 0 ? id : null;
+  if (index < 0) return;
+  document.getElementById('app').classList.add('detail');
+  document.getElementById('detail').classList.add('show');
+  render(id, true);
+  if (fromNotification) document.getElementById('detail').scrollTop = 0;
+  document.getElementById('items').children[index].scrollIntoView({block: 'nearest'});
+}
+
+function render(id, explicit = false) {
   const box = document.getElementById('items');
   const el = document.getElementById('detail');
-  const boxTop = box.scrollTop, detailTop = el.scrollTop;
+  const boxTop = box.scrollTop;
+  const reading = !explicit && id === sel && el.scrollTop > 0;
+  const terminalOpen = id === sel && document.getElementById('terminal-output')?.open;
+  if (sel !== null) positions.set(sel, el.scrollTop);
+  sel = id;
   box.innerHTML = '';
-  items.forEach(x => {
+  data.forEach(x => {
     const d = document.createElement('div');
     d.className = 'item' + (sel === x.id ? ' sel' : '');
     const ageTxt = x.since
@@ -136,38 +174,52 @@ function render() {
     const meta = [esc(x.hint || x.tty || ''), ageTxt].filter(Boolean).join(' · ');
     // 状态徽标前面再加一个同尺寸的「哪个 agent」徽标：CC / DSH / AGY / CODEX …
     const kind = (x.kind || '').toLowerCase();
+    const waiting = x.state === 'waiting';
+    const ask = x.attentionKind === 'choice' ? '待选择' : x.attentionKind === 'approval' ? '待确认' : '待输入';
+    const label = waiting ? ask : x.err ? '出错' : x.state === 'running' ? '运行中' : '等你';
     d.innerHTML = '<span class="cur">&gt;</span><div class="t">'
       + (kind ? '<span class="badge kind">' + esc(kind) + '</span>' : '')
-      + '<span class="badge ' + (x.state === 'running' ? 'run' : '')
-      + '">' + (x.err ? '出错' : x.state === 'running' ? '运行中' : '等你') + '</span>'
+      + '<span class="badge ' + (waiting ? 'wait' : x.state === 'running' ? 'run' : '')
+      + '">' + label + '</span>'
       + esc(x.title) + '</div><div class="m">' + meta + '</div>';
-    d.onclick = () => {
-      sel = x.id; resetScroll = true; render();
-      document.getElementById('app').classList.add('detail');
-      document.getElementById('detail').classList.add('show');
-    };
+    d.onclick = () => openSession(x.id, false);
     box.appendChild(d);
   });
-  const x = items.find(row => row.id === sel);
+  box.scrollTop = boxTop;
+  // 正读到一半时不替换正文；回到顶部或主动点选会话再显示最新回复。
+  if (reading) {
+    el.onscroll = () => { if (el.scrollTop === 0) render(sel); };
+    return;
+  }
+  el.onscroll = null;
+  const x = data.find(row => row.id === sel);
   if (!x) {
     el.innerHTML = '<div class="empty">选一个终端</div>';
-    box.scrollTop = boxTop;
     return;
   }
   let h = '<h1>' + esc(x.title) + '</h1>';
   h += '<div class="kv">' + [esc((x.kind || '').toLowerCase()), esc(x.tty || ''), esc(x.cwd || '')]
     .filter(Boolean).join(' · ') + '</div>';
   if (x.err) h += '<div class="kv err">错误：' + esc(x.err) + '</div>';
-  const body = x.detail || x.snippet || '';
-  if (x.detailFmt === 'md' && body) {
+  h += progressHtml(x);
+  // Markdown 正文只来自会话回复；终端、工具调用和通知摘要都不是回复。
+  const markdown = x.detailFmt === 'md';
+  const body = x.detail || (!markdown && !x.progress && !x.pane && x.snippet) || '';
+  if (markdown && body) {
+    if (x.previousReply) h += '<div class="reply-label">上次回复</div>';
     h += '<div class="snippet md">' + mdToHtml(body) + '</div>';
-  } else {
-    h += '<div class="snippet plain">' + esc(body || '无输出') + '</div>';
+  } else if (body || (!x.progress && !x.pane)) {
+    h += '<div class="snippet plain">' + esc(body || '暂无回复') + '</div>';
   }
-  if (x.pane)
-    h += '<div class="kv paneh">终端画面</div><pre class="pane">' + esc(x.pane) + '</pre>';
-  if (x.pending && x.pending.length)
-    h += '<div class="kv">未返回：' + esc(x.pending.slice(0, 5).join(', ')) + '</div>';
+  if (x.pane) {
+    const pane = '<pre class="pane">' + esc(x.pane) + '</pre>';
+    h += markdown
+      ? '<details id="terminal-output"' + (terminalOpen ? ' open' : '') + '><summary>原始终端画面</summary>' + pane + '</details>'
+      : '<div class="kv paneh">终端画面</div>' + pane;
+  }
+  const pending = (x.pending || []).filter(name => !(x.attentionKind === 'choice' && name === 'AskUserQuestion'));
+  if (pending.length && !(pending.length === 1 && x.progress?.phase === '正在调用工具 · ' + pending[0]))
+    h += '<div class="kv">未返回：' + esc(pending.slice(0, 5).join(', ')) + '</div>';
   if (x.subs && x.subs.length) {
     h += '<div class="kv" style="margin-top:14px;font-weight:700">子 agent（' + x.subs.length + '）</div>';
     x.subs.forEach(s => {
@@ -176,9 +228,7 @@ function render() {
     });
   }
   el.innerHTML = h;
-  box.scrollTop = boxTop;
-  el.scrollTop = resetScroll ? 0 : detailTop;
-  resetScroll = false;
+  el.scrollTop = positions.get(sel) || 0;
 }
 
 function refreshAges() {
@@ -186,24 +236,63 @@ function refreshAges() {
     const s = el.dataset.since;
     if (s) el.textContent = age(+s);
   });
+  document.querySelectorAll('[data-start]').forEach(el => {
+    el.textContent = duration(+el.dataset.start);
+  });
+}
+
+function statusText(text) {
+  const head = document.getElementById('head');
+  if (head.textContent !== text) head.textContent = text;
 }
 
 async function tick() {
+  if (polling) return;
+  polling = true;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
   try {
-    const r = await fetch('api.json?token=' + encodeURIComponent(TOKEN), {cache: 'no-store'});
-    if (!r.ok) return;
+    const r = await fetch('api.json?token=' + encodeURIComponent(TOKEN), {
+      cache: 'no-store', signal: controller.signal,
+    });
+    if (r.status === 401) { statusText('配对失效 · 请重新配对'); return; }
+    if (!r.ok) throw new Error();
     const j = await r.json();
-    data = j.rows;
-    // 运行状态或终端数量变化时行号会变，只有选中的终端退出才切换。
-    if (!data.some(x => x.id === sel)) {
-      sel = data.length ? data[0].id : null;
-      resetScroll = true;
+    if (!Array.isArray(j.rows)) throw new Error();
+    // 其余工具的 ID 绑定具体对话。Claude 的终端 ID 在 /clear 后会复用，只信当前日志。
+    const prior = new Map(data.map(row => [row.id, row]));
+    for (const row of j.rows) {
+      if (row.kind === 'CC' || row.detailFmt !== 'md' || !row.progress || row.detail || row.err) continue;
+      const last = prior.get(row.id);
+      if (last?.kind === row.kind && last.detailFmt === 'md' && last.detail && !last.err) {
+        row.detail = last.detail;
+        row.previousReply = true;
+      }
     }
-    const sig = JSON.stringify(data);
-    if (sig === lastSig) { refreshAges(); return; }
-    lastSig = sig;
-    render();
-  } catch (e) {}
+    data = j.rows;
+    lastUpdate = Date.now();
+  } catch {
+    const seconds = Math.floor((Date.now() - lastUpdate) / 1000);
+    statusText(lastUpdate && seconds < 30 ? '连接中断 · ' + seconds + ' 秒前更新' : '已离线 · 自动重连中');
+    return;
+  } finally {
+    clearTimeout(timeout);
+    polling = false;
+  }
+  const run = data.filter(x => x.state === 'running').length;
+  const waiting = data.filter(x => x.state === 'waiting').length;
+  statusText((waiting ? waiting + ' 待处理 · ' : '') + run + ' 在跑 · ' + (data.length - run - waiting) + ' 等你');
+  const sig = JSON.stringify(data);
+  const target = requested;
+  requested = null;
+  if (target !== null && data.some(x => x.id === target)) {
+    openSession(target);
+  } else if (sig === lastSig) {
+    refreshAges();
+  } else {
+    render(data.some(x => x.id === sel) ? sel : data.length ? data[0].id : null);
+  }
+  lastSig = sig;
 }
 
 tick();

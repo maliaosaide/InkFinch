@@ -2,98 +2,100 @@
 
 # InkFinch 墨雀
 
-**把墨水屏手机变成 AI 编程的第二块屏。**
+**把一部 Android 手机变成 Mac 上 AI 编程会话的第二块屏。**
 
-一个终端在改代码，另一个在跑测试，还有一个已经写完了，正等你看结果。把手机横放在键盘旁，抬眼就能看到 **「2 在跑 · 1 等你」**，不用来回切换窗口。
+把手机横放在键盘旁，就能看到哪一轮还在跑、哪一轮写完了、哪个工具正等你确认。点手机通知读回复；在 Mac 上点墨雀通知，回到发出提醒的对话或终端。
 
-墨雀把 Mac 上的多个 AI 编程会话汇集到一块黑白看板。坐在桌前，点开任意一条看进度；离开电脑，手机检测到一轮任务结束时，会发出系统通知。
+[下载最新版](https://github.com/maliaosaide/InkFinch/releases/latest) · [快速开始](#快速开始) · [工具支持](#工具支持) · [Mac 菜单栏](macos/README.md) · [插件安装](tools/README.md) · [从旧版升级](#从旧版升级)
 
-**Mac + Android · 局域网直连 · 无需云端中转 · 无需 Google 移动服务**
+![墨雀横屏看板示例：左侧按待处理、运行中、等你排列会话，右侧展示所选任务的阶段、用时和工具调用进度](doc/board-example.png)
 
-## 一眼看进度，点开看细节
+*使用示例数据渲染。墨雀通过局域网直连，不需要云端中转或 Google 移动服务。*
 
-- **多会话并排看。** 左栏列出工具、项目和状态。同一个目录开了几个 Claude Code 会话，可以靠开场白区分。列表重新排序时，右栏仍留在你选中的终端。
-- **直接读结果。** 右栏按 Markdown 排版显示最近的回复，代码块、列表和表格都能在手机上阅读。使用 tmux 时，还能看到终端最近几行输出。
-- **跑完了，手机提醒。** App 在后台检查状态，从「运行中」变为「等你」时发出通知。点一下通知，就能回到看板。
-- **为墨水屏设计。** 黑白高对比、横屏双栏、无动画。内容没变就不重绘列表，更新时保留阅读位置。适合海信 A10 这样的墨水屏手机。
+## 看板和通知怎么用
 
-## 支持哪些工具？
+- **待处理**：Agent 明确要求选择、确认或输入时，会话排到最前面，手机单独提醒。点通知可定位到对应会话，**选择仍在原会话完成**。同一请求不随轮询重复提醒；回答后，下次成功轮询会撤掉这条提醒。
+- **在跑**：右栏显示当前阶段、开始时间、用时，以及能从工具记录确认的调用次数和子任务。没有足够信息时只显示已知状态，不把上一轮回答当作新输出。
+- **等你**：任务暂时空闲。点开可阅读最近回复，支持 Markdown、代码块、列表和表格。完成和失败通知与待处理提醒相互独立。
 
-| 工具 | 看板上能看到什么 |
-| --- | --- |
-| Claude Code | 独立会话、运行状态、最近回复、尚未返回的工具调用和近期子任务 |
-| DSH 桌面端 | 最近 10 分钟有更新的会话、标题、回合状态、最近回复和错误提示 |
-| Codex、`agy`、OpenCode、Gemini CLI、Kimi CLI | 识别对应的命令行进程；在可读取的 tmux 窗格中还能查看终端画面 |
+**右栏上方看状态，下方读 Markdown 正文。** 新一轮还没有写出回复时，能确认属于同一会话的旧正文会标明「上次回复」。有结构化回复的会话默认收起原始终端画面，需要时再展开。看板每 5 秒刷新，列表重排时跟随选中的会话，读到一半不会被新内容顶回开头。
+
+墨水屏上采用黑白高对比、无动画布局，内容不变时不重绘列表。Android 看板在前台保持常亮，**音量＋向下翻页，音量－向上翻页**，也支持发送音量键的蓝牙旋钮。翻页不会切换会话。
+
+## 工具支持
+
+| 工具 | 手机看板与提醒 | 点击 Mac 通知 |
+| --- | --- | --- |
+| Claude Code CLI | 当前会话、回复、工具调用和子任务；识别选择与权限确认 | 配置 [Claude Hook](macos/README.md#claude-code-cli本地-vs-code) 和 [VS Code 扩展](tools/vscode/README.md)，定位本地集成终端 |
+| Codex 桌面版 | 近 30 分钟的本地用户会话，排除子任务和归档；读取回合状态、回复及可识别的结构化问题 | 通过 `codex://` 打开原对话，不需要插件 |
+| DeepSeek Harness（DSH）桌面版 | 近 10 分钟有实际回合活动的会话；识别提问和审批。只打开、恢复或改名不会重新计时 | 安装 [DSH 插件](tools/dsh/README.md)，按会话 ID 定位，不靠标题猜测 |
+| `pi` CLI | [pi 扩展](tools/README.md#pi-cli)提供回合状态、工具进度、回复和待输入提醒 | pi 扩展配合 VS Code 扩展，回到原终端 |
+| Antigravity CLI（`agy`） | 只读当前终端绑定的本机会话；显示进度、最终回复和确认的失败 | VS Code 用扩展；系统「终端」按 TTY 定位，首次可能需要自动化权限。无需 AGY 插件 |
+| Codex CLI、未安装扩展的 `pi` | 仅显示进程和可读取的 tmux 画面；「运行中」不代表正在生成回复 | 不提供可靠的回合完成提醒或定位 |
+
+墨雀只读观察 `agy`，不会启动它、代发消息或修改它的配置。Antigravity 桌面版暂不支持。不同工具的等待信号不同，普通问句、空闲或等待后台任务不会自动算作「需要你选择」。具体识别条件见[运行进度和手机待处理提醒](macos/README.md#运行进度和手机待处理提醒)。
 
 ## 快速开始
 
-准备一台运行 Agent 的 **Mac** 和一部 **Android 10 或更高版本**的手机，连接到同一个可信局域网。以下命令在 Mac 上的项目根目录执行。
+准备一台 Mac 和一部 **Android 10 或更新版本**的手机，连接同一个可信局域网。日常使用不需要 USB。当前发布版为 **墨雀 v0.5.0**，含 Android 0.5.0、Mac 后台服务 0.6.0 和可选的菜单栏 App。
 
-### 1. 在 Mac 上部署服务
+### 1. 在 Mac 上启动服务
 
-推荐使用 Python 3.12。以 Homebrew 和 uv 为例，如果已有 `~/.local/bin/python3.12`，直接执行最后一行即可。
+首次安装需要 Python 3.12 和网络连接。安装脚本优先使用 `~/.local/bin/python3.12`。已有该版本可跳过下面两行：
 
 ```bash
 brew install uv
 uv python install 3.12
+```
+
+**使用菜单栏 App**：Apple Silicon、macOS 13 及以上可下载 [InkFinch-macOS-arm64.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/InkFinch-macOS-arm64.zip)，解压后将 `InkFinch.app` 放入 `~/Applications/`。打开小鸟菜单，点「安装后台服务」。Mac 版采用本地临时签名，未公证；如系统拦截或使用 Intel Mac，请按 [Mac 构建说明](macos/README.md#构建与安装)从源码构建。
+
+**只装后台服务**：下载并解压 [v0.5.0 源码](https://github.com/maliaosaide/InkFinch/archive/refs/tags/v0.5.0.zip)，在项目根目录运行：
+
+```bash
 bash scripts/install-server.sh
 ```
 
-[安装脚本](scripts/install-server.sh) 会在 `~/.local/share/inkfinch/` 建立独立运行环境，安装依赖，并通过 macOS 的 `launchd` 在登录后自动启动服务。终端窗口可以关闭。
+两种方式使用同一套服务，不需要重复安装。服务安装在 `~/.local/share/inkfinch/`，由用户级 `launchd` 管理。`curl -fsS http://127.0.0.1:8099/healthz` 返回 `ok` 即表示服务已启动。读取 DSH 本地记录需要 `zstd`，查看 tmux 窗格需要 `tmux`，按需用 Homebrew 安装。
 
-等几秒后，运行以下命令，返回 `ok` 就说明服务已启动：
+### 2. 安装 Android App 并配对
 
-```bash
-curl -fsS http://127.0.0.1:8099/healthz
-```
-
-需要终端画面时，在 Mac 上安装 `tmux`，并在 tmux 窗格里运行 Agent。读取 DSH 会话需要 `zstd`。两者都可以用 Homebrew 安装。
-
-### 2. 在 Android 手机上安装 App
-
-用手机下载 [InkFinch-debug.apk](https://github.com/maliaosaide/InkFinch/releases/latest/download/InkFinch-debug.apk)（本地编译，使用 Debug 签名），在文件管理器中点开安装即可。日常使用通过局域网连接，不需要插着 USB 线。
-
-<details>
-<summary>从源码构建 APK，或用 USB 调试安装</summary>
-
-准备 JDK 21、Gradle 8.9 和 Android SDK。在 Android Studio 的 SDK Manager 中安装 **Android SDK Platform 34**、**Build-Tools 34.0.0** 和 **Platform-Tools**。
-
-[构建脚本](scripts/build-apk.sh) 支持指定工具路径。下面以系统已注册的 JDK 21、解压在 `~/.local/` 的 Gradle 和 Android Studio 默认 SDK 目录为例。请按实际位置调整，并确保 `android/local.properties` 里的 `sdk.dir` 与 `ANDROID_HOME` 指向同一个 SDK 绝对路径。
-
-```bash
-export INKFINCH_JAVA_HOME="$(/usr/libexec/java_home -v 21)"
-export GRADLE="$HOME/.local/gradle-8.9/bin/gradle"
-export ANDROID_HOME="$HOME/Library/Android/sdk"
-bash scripts/build-apk.sh
-```
-
-生成的安装包位于 `android/app/build/outputs/apk/InkFinch-debug.apk`。
-
-如果使用 USB 安装，在手机上开启 USB 调试，连接 Mac 并允许调试授权，然后执行：
-
-```bash
-"$ANDROID_HOME/platform-tools/adb" install -r android/app/build/outputs/apk/InkFinch-debug.apk
-```
-
-</details>
-
-### 3. 用六位码配对
-
-在 Mac 上运行：
+1. 在手机上下载 [InkFinch-debug.apk](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.0/InkFinch-debug.apk)，从文件管理器打开安装。当前为 Debug 签名版本。
+2. 在 Mac 的小鸟菜单选择「配对手机」，再点「开启配对」。只装了后台服务时，在 Mac 上运行下方命令获取六位码。
+3. 手机上打开「墨雀」，点「扫描局域网」，核对 Mac 地址，输入六位码并点「配对」。配对码 5 分钟内有效。进入看板后允许通知。
 
 ```bash
 cd ~/.local/share/inkfinch
 ./venv/bin/python -m app.main --pair
 ```
 
-1. 打开手机上的 **墨雀**（非中文系统显示 **InkFinch**），点击 **扫描局域网**。
-2. 确认找到的是你的 Mac，输入终端显示的六位配对码，点击 **配对**。配对码在 5 分钟内有效。
-3. 进入看板后，允许 App 发送通知。
+扫描不到时，在手机上手动填写 `http://<Mac 的局域网 IP>:8099`。默认使用 TCP `8099` 提供服务，UDP `9999` 用于自动发现。
 
-现在，像平时一样在 Mac 上启动 Claude Code。手机看板会自动列出新终端。试着在同一个项目里打开两个会话，分别交给它们不同的任务，点开任意一条就能查看各自的进度。
+### 3. 按需开启桌面通知
 
-## 使用提示
+Mac 菜单栏提供看板、控制台、配对、后台服务管理和通知设置。允许 macOS 通知后，按[插件说明](tools/README.md)安装需要的组件。只在手机看 Claude Code、Codex 桌面版、DSH 或 AGY，不需要安装 VS Code 扩展。
 
-- **扫描不到 Mac？** 在 Mac 的「系统设置 → 网络」中查看局域网 IP，在手机上手动填写 `http://<Mac 的局域网 IP>:8099`。默认连接使用 TCP `8099`，自动发现使用 UDP `9999`。
-- **想更快收到提醒？** 看板每 5 秒检查一次更新。后台通知的检查间隔可以在右上角「设置」中调为 5–120 秒。间隔越短，越不容易错过短回合，也越耗电。手机重启后，打开一次 App 即可恢复监控。
-- **只在可信网络中使用。** 看板通过 HTTP 传输，可能包含代码和终端输出。请勿将服务端口暴露到公网，也不要分享带有访问凭据的看板链接。
+退出菜单栏 App 会停止 Mac 通知，不会停止后台服务或手机看板。**停止后台服务**才会让手机离线。
+
+## 从旧版升级
+
+从 v0.4.x 升级，请同时更新 **Mac 后台服务和 Android App**。只更换菜单栏 App 不会更新已经部署的采集程序。
+
+1. 下载新版本源码，在项目根目录重新运行 `bash scripts/install-server.sh`。脚本会更新服务和看板并短暂重启后台，保留已有配对和轮询设置。
+2. 使用菜单栏 App 时，先退出旧 App，再将新版放到 `~/Applications/`。使用 pi 的用户请同步更新 `inkfinch.ts`，再执行 `/reload` 或重启 pi。
+3. 用新 APK 覆盖安装手机端，打开一次墨雀，确认通知权限。GitHub 上的 v0.4.2 和 v0.5.0 附件使用相同的 Android 签名证书。
+
+## 提醒时机和隐私
+
+- 手机后台轮询默认 **20 秒**，可在「设置」中调到 **5–120 秒**。设为 5 秒会更快，也更耗电。手机重启后，打开一次墨雀恢复监控。
+- 如果一个问题在两次轮询之间已经解决，手机不会补发。对于提供回合标识和结束时间的工具，手机不必先看到「运行中」也能提醒；首次轮询不补发历史完成记录。同一会话连跑多轮时，手机只追踪最新一轮。
+- 手机和 Mac 的通知都可能出现在锁屏上。看板能显示项目路径、代码、回复和部分终端输出；**默认使用明文 HTTP，请只在可信局域网中使用，不要映射到公网**。不要分享配对码或带访问凭据的链接。
+
+## 开发与校验
+
+- [Android 构建、安装与测试](android/README.md) · [Mac App 构建与通知配置](macos/README.md) · [VS Code、pi、DSH 插件](tools/README.md)
+- [发布附件及 SHA-256 校验文件](https://github.com/maliaosaide/InkFinch/releases/tag/v0.5.0) · [后续计划（未上线）](doc/ROADMAP.md) · [Apache-2.0 许可证](LICENSE)
+
+## 友情链接
+
+[LINUX DO](https://linux.do/)

@@ -26,7 +26,7 @@
   </div>
 
   <div class="card">
-    <h2>配对</h2>
+    <h2 id="pairing">配对</h2>
     <div class="kv" id="pairState">读取中…</div>
     <div class="code" id="pairCode"></div>
     <button class="btn solid" id="pairStart">开启配对</button>
@@ -36,7 +36,7 @@
 
   <div class="card">
     <h2>控制</h2>
-    <div class="hint">重启：页面断开几秒后恢复（launchd KeepAlive 兜底）。停止：服务本身关掉，网页也就打不开，只能回 Mac 用 <span class="mono">bash scripts/install-server.sh</span> 再启动。</div>
+    <div class="hint">重启时页面会短暂断开。停止后手机和本页都会离线，可从 Mac 菜单栏的墨雀重新启动服务。</div>
     <button class="btn" id="restart">重启服务</button>
     <button class="btn" id="stop">停止服务</button>
     <div class="hint" id="ctlMsg"></div>

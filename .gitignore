@@ -5,12 +5,19 @@
 
 .gradle/
 build/
+macos/.build/
 local.properties
 keystore.properties
 *.jks
 *.keystore
+*.p12
+*.p8
+*.mobileprovision
 *.apk
 *.aab
+*.vsix
+node_modules/
+xcuserdata/
 
 __pycache__/
 *.py[cod]

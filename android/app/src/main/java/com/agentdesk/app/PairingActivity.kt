@@ -18,6 +18,10 @@ import java.net.SocketTimeoutException
 
 class PairingActivity : AppCompatActivity() {
 
+    companion object {
+        const val EXTRA_SERVER = "server"
+    }
+
     private lateinit var serverInput: EditText
     private lateinit var codeInput: EditText
     private lateinit var status: TextView
@@ -42,9 +46,9 @@ class PairingActivity : AppCompatActivity() {
             setPadding(0, pad / 2, 0, pad)
         })
         serverInput = EditText(this).apply {
-            hint = "http://192.168.2.10:8099"
+            hint = "http://<Mac 的局域网 IP>:8099"
             textSize = 18f
-            if (fromSettings) setText(Prefs.server(this@PairingActivity))
+            if (fromSettings) setText(intent.getStringExtra(EXTRA_SERVER) ?: Prefs.server(this@PairingActivity))
         }
         root.addView(serverInput)
         root.addView(Button(this).apply {
@@ -124,6 +128,7 @@ class PairingActivity : AppCompatActivity() {
         Thread {
             val token = Net.pair(server, code)
             ui.post {
+                if (isFinishing || isDestroyed) return@post
                 if (token != null) {
                     Prefs.save(this, server, token)
                     status.text = "配对成功"

@@ -21,6 +21,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from . import service
 from .collect import scan
 from .config import (VERSION, clear_pair, load_config, new_pair_code, pair_status,
                      redeem, save_config, token_fp)
@@ -28,8 +29,8 @@ from .config import (VERSION, clear_pair, load_config, new_pair_code, pair_statu
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 UDP_PORT = 9999
 DISCOVER_TOKEN = b"AGENTDESK?"
-LABEL = "com.agentdesk.server"
 START_TS = time.time()
+_last_phone = None
 LOG_OUT = Path.home() / "Library/Logs/agentdesk.log"
 LOG_ERR = Path.home() / "Library/Logs/agentdesk.err"
 
@@ -86,10 +87,19 @@ def settings_page(token: str | None = None):
 
 
 @app.get("/api.json")
-def api_rows(token: str | None = None):
+def api_rows(request: Request, token: str | None = None):
+    global _last_phone
     cfg = _cfg_for(token)
-    return JSONResponse({"rows": scan(),
-                         "serverTime": int(time.time() * 1000),
+    # 手机用这个时间判断两次轮询之间完成的短回合，不能跳过扫描期间的新事件。
+    server_time = int(time.time() * 1000)
+    rows = scan()
+    # 前台 WebView 有专用标记，已发布的后台轮询使用 Android 的默认 Dalvik UA。
+    ua = request.headers.get('user-agent', '')
+    if _is_app(request) or (ua.startswith('Dalvik/') and 'Android' in ua):
+        _last_phone = time.monotonic()
+    return JSONResponse({"rows": rows,
+                         "phoneAge": None if _last_phone is None else int(time.monotonic() - _last_phone),
+                         "serverTime": server_time,
                          "pollSec": cfg.get("pollSec", 20)})
 
 
@@ -124,16 +134,9 @@ def _lan_addrs():
 
 def _launchd_status():
     try:
-        out = subprocess.run(["launchctl", "list"], capture_output=True, text=True, timeout=5).stdout
-    except Exception:
-        return {"label": LABEL, "loaded": False, "pid": None, "lastExit": None}
-    for line in out.splitlines():
-        parts = line.split()
-        if len(parts) >= 3 and parts[2] == LABEL:
-            pid = parts[0]
-            return {"label": LABEL, "loaded": True,
-                    "pid": int(pid) if pid.isdigit() else None, "lastExit": parts[1]}
-    return {"label": LABEL, "loaded": False, "pid": None, "lastExit": None}
+        return service.launchd_status()
+    except (OSError, subprocess.SubprocessError):
+        return {"label": service.LABEL, "loaded": False, "pid": None, "lastExit": None}
 
 
 def _tail(path, n=60):
@@ -231,13 +234,9 @@ def api_service(body: ServiceBody, request: Request, token: str | None = None):
     _desktop_only(request)
     if body.action not in ("restart", "stop"):
         raise HTTPException(400, "action 只认 restart / stop")
-    uid = os.getuid()
-    if body.action == "restart":
-        cmd = f"sleep 1; launchctl kickstart -k gui/{uid}/{LABEL}"
-    else:
-        cmd = f"sleep 1; launchctl bootout gui/{uid}/{LABEL}"
-    # 用新会话把命令甩出去：服务自己马上会被杀，命令不能跟着一起死。
-    subprocess.Popen(["/bin/sh", "-c", cmd], start_new_session=True,
+    # 等响应发完再控制自身，菜单栏和控制台共用同一套 launchctl 参数。
+    subprocess.Popen(["/bin/sh", "-c", 'sleep 1; exec "$@"', "inkfinch", *service.command(body.action)],
+                     start_new_session=True,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return {"ok": True, "action": body.action}
 

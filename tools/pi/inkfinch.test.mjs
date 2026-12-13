@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import inkfinch from './inkfinch.ts';
+
+test('pi CLI tracks the active session, waits for settled, and stores no text', t => {
+  const home = mkdtempSync(join(tmpdir(), 'inkfinch-pi-'));
+  const old = process.env.HOME;
+  process.env.HOME = home;
+  t.after(() => { process.env.HOME = old; rmSync(home, {recursive:true, force:true}); });
+  const file = join(home, '.agentdesk/pi', process.pid + '.json');
+  const read = () => JSON.parse(readFileSync(file, 'utf8'));
+  let id = 'one';
+  const ctx = {mode:'rpc', sessionManager: {
+    getSessionId: () => id, getSessionFile: () => undefined, getBranch: () => [],
+  }};
+  const handlers = {};
+  inkfinch({on(type, fn) { handlers[type] = fn; }});
+  const fire = (name, event={}) => handlers[name](event, ctx);
+  fire('session_start'); assert.equal(existsSync(file), false);
+  ctx.mode = 'tui'; fire('session_start'); assert.equal(read().sessionId, 'one');
+  fire('agent_start'); const first = read().turnId;
+  fire('tool_execution_start', {toolCallId:'call',toolName:'read',args:{path:'private'}});
+  assert.equal(read().currentTool, 'read');
+  fire('ui_prompt_start', {kind:'select',title:'private'});
+  const prompt = read();
+  assert.equal(prompt.state, 'waiting');
+  assert.ok(prompt.promptId && prompt.startedAt);
+  assert.equal(prompt.promptKind, 'select');
+  fire('tool_execution_end', {toolCallId:'call',toolName:'read'});
+  assert.equal(read().completedTools, 1);
+  assert.equal(read().promptId, prompt.promptId);
+  fire('ui_prompt_end');
+  assert.ok(!read().promptId);
+  fire('ui_prompt_start', {kind:'confirm'});
+  assert.notEqual(read().promptId, prompt.promptId);
+  fire('ui_prompt_end'); assert.equal(read().state, 'running');
+  fire('turn_end', {messageEntryId:'e1',message:{role:'assistant',stopReason:'error'}});
+  assert.equal(read().finishedAt, 0);
+  fire('agent_start'); assert.notEqual(read().turnId,first);
+  fire('turn_end', {messageEntryId:'e2',message:{role:'assistant',stopReason:'stop',content:'private'}});
+  fire('agent_settled',{aborted:false});
+  assert.equal(read().failed,false); assert.ok(read().finishedAt>0); assert.equal(read().messageId,'e2');
+  assert.ok(!readFileSync(file,'utf8').includes('private'));
+  fire('agent_start'); fire('agent_settled',{aborted:true}); assert.equal(read().finishedAt,0);
+  fire('session_shutdown'); assert.equal(existsSync(file),false);
+  id='two'; fire('session_start'); assert.equal(read().sessionId,'two');
+  fire('agent_start'); fire('turn_end',{messageEntryId:'e3',message:{role:'assistant',stopReason:'error'}});
+  fire('agent_settled',{aborted:false}); assert.equal(read().failed,true);
+  fire('session_shutdown');
+});

@@ -10,6 +10,11 @@ if (navigator.userAgent.includes('AgentDeskApp')) {
 } else {
   consoleLink.href = '/server?token=' + encodeURIComponent(TOKEN);
 }
+// 内嵌的 Mac 窗口始终管理本机服务，不显示 Android 专用入口。
+if (navigator.userAgent.includes('InkFinchMac')) {
+  document.getElementById('serverInput').closest('.card').hidden = true;
+  document.querySelector('a[href="agentdesk://pair"]').closest('.card').hidden = true;
+}
 
 function fmtLeft(ms) {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -97,17 +102,18 @@ document.getElementById('pollSave').onclick = async () => {
   } catch (e) { msg.textContent = '保存失败：' + e.message; }
 };
 
-// 服务器地址：交给 App 处理（agentdesk://server），桌面浏览器里点了不会有反应。
+// 走配对入口，旧版 App 也不会把旧凭据发到新地址或清空原配对。
 document.getElementById('serverInput').value = location.origin;
 document.getElementById('serverSave').onclick = () => {
   const v = document.getElementById('serverInput').value.trim().replace(/\/+$/, '');
   const msg = document.getElementById('serverMsg');
   if (!/^https?:\/\/[^\s]+$/.test(v)) {
-    msg.textContent = '要填 http:// 或 https:// 开头的完整地址，比如 http://192.168.2.10:8099';
+    msg.textContent = '请填写以 http:// 或 https:// 开头的完整地址，默认格式为 http://<Mac 的局域网 IP>:8099';
     return;
   }
-  msg.textContent = '交给 App 处理中…（只在这台手机里有效）';
-  location.href = 'agentdesk://server?addr=' + encodeURIComponent(v);
+  if (v === location.origin) { location.href = document.getElementById('back').href; return; }
+  msg.textContent = '请在手机上完成配对，取消不会更改原连接。';
+  location.href = 'agentdesk://pair?addr=' + encodeURIComponent(v);
 };
 
 load();

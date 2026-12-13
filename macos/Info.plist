@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>com.agentdesk.notify</string>
+  <key>CFBundleExecutable</key><string>InkFinch</string>
+  <key>CFBundleName</key><string>InkFinch</string>
+  <key>CFBundleDisplayName</key><string>墨雀 InkFinch</string>
+  <key>NSAppleEventsUsageDescription</key><string>点击 AGY 通知时，墨雀按终端设备号选中原来的「终端」标签页，不输入文字或执行命令。</string>
+  <key>NSAppTransportSecurity</key>
+  <dict><key>NSAllowsLocalNetworking</key><true/></dict>
+  <key>CFBundleIconFile</key><string>InkFinch.icns</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleVersion</key><string>3</string>
+  <key>CFBundleShortVersionString</key><string>0.3.0</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSUIElement</key><true/>
+</dict>
+</plist>
