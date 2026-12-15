@@ -1,24 +1,22 @@
-"""配置、配对码、token。
+"""本机看板配置、设备登记和语音识别设置。
 
-所有状态都在 ~/.agentdesk 下：
-  config.json  端口、长期 token、手机轮询间隔（0600）
-  pair.json    配对窗口（六位码 / 过期时间 / 试错次数）
+config.json 的 token 仅供 Mac 本机使用。手机通过私有目录 voice/ 下的
+证书和设备公钥完成配对与认证。
 """
 
 import json
-import random
+import os
 import secrets
-import time
-from hashlib import sha256
+import stat
 from pathlib import Path
 
 HOME = Path.home()
 APP_DIR = HOME / ".agentdesk"
 CONFIG = APP_DIR / "config.json"
-PAIR_FILE = APP_DIR / "pair.json"
 STATE_DIR = APP_DIR / "state"
+VOICE_DIR = APP_DIR / "voice"
 
-VERSION = "0.6.0"
+VERSION = "0.8.3"
 
 
 def load_config():
@@ -30,67 +28,78 @@ def load_config():
             return cfg
         except Exception:
             pass
-    cfg = {"port": 8099, "token": secrets.token_hex(16)}
-    CONFIG.write_text(json.dumps(cfg, indent=2))
-    CONFIG.chmod(0o600)
+    cfg = {"port": 8099, "token": secrets.token_hex(16), "pollSec": 20}
+    save_config(cfg)
     return cfg
 
 
 def save_config(cfg):
-    CONFIG.write_text(json.dumps(cfg, indent=2))
-    CONFIG.chmod(0o600)
+    _atomic_json(CONFIG, cfg)
 
 
-def token_fp(token):
-    return sha256(token.encode()).hexdigest()[:8]
+# ---------------------------------------------------------------- 语音回复
+
+def voice_dir(create=False):
+    """语音回复的私有目录。属主或权限不对时拒绝使用，不自动修正已有运行目录。"""
+    folder = VOICE_DIR
+    if create:
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    info = folder.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise PermissionError("语音回复目录必须仅当前用户可访问")
+    return folder
 
 
-# ---------------------------------------------------------------- 配对窗口
+def voice_file(name):
+    return VOICE_DIR / name
 
-def _read_pair():
+
+def asr_provider():
+    """本机选择的识别引擎。文件缺失或内容不合法时回退到 qwen。"""
+    path = voice_file("provider")
     try:
-        return json.loads(PAIR_FILE.read_text())
-    except Exception:
-        return {"code": None, "expires": 0, "tries": 0}
+        value = path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return "qwen"
+    return value if value in ("qwen", "deepseek") else "qwen"
 
 
-def _write_pair(d):
-    APP_DIR.mkdir(parents=True, exist_ok=True)
-    PAIR_FILE.write_text(json.dumps(d))
-    PAIR_FILE.chmod(0o600)
+def set_asr_provider(provider):
+    if provider not in ("qwen", "deepseek"):
+        raise ValueError("识别引擎只认 qwen / deepseek")
+    folder = voice_dir(create=True)
+    path = folder / "provider"
+    temp = folder / f"provider.{secrets.token_hex(8)}"
+    try:
+        temp.write_text(provider, encoding="utf-8")
+        temp.chmod(0o600)
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+    return provider
 
 
-def new_pair_code(ttl=300):
-    code = f"{random.randint(0, 999999):06d}"
-    _write_pair({"code": code, "expires": time.time() + ttl, "tries": 0})
-    return code
+# ---------------------------------------------------------------- 设备登记
+
+def _atomic_json(path, data):
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{secrets.token_hex(6)}")
+    try:
+        temp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        temp.chmod(0o600)
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
 
 
-def pair_status():
-    d = _read_pair()
-    code = d.get("code")
-    active = bool(code) and time.time() <= d.get("expires", 0)
-    return {"active": active,
-            "code": code if active else None,
-            "expires": int(d.get("expires", 0) * 1000),
-            "tries": d.get("tries", 0)}
+def load_devices():
+    path = voice_file("devices.json")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) and isinstance(data.get("devices"), dict) else {"devices": {}}
+    except OSError:
+        return {"devices": {}}
 
 
-def clear_pair():
-    d = _read_pair()
-    d["code"] = None
-    d["expires"] = 0
-    _write_pair(d)
-
-
-def redeem(code):
-    d = _read_pair()
-    if not d.get("code") or time.time() > d.get("expires", 0) or d.get("tries", 0) >= 5:
-        return None
-    if code.strip() != d["code"]:
-        d["tries"] = d.get("tries", 0) + 1
-        _write_pair(d)
-        return None
-    d["code"] = None
-    _write_pair(d)
-    return load_config()["token"]
+def save_devices(data):
+    _atomic_json(voice_file("devices.json"), data)

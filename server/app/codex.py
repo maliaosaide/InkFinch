@@ -13,6 +13,7 @@ from .progress import activity
 _DESKTOP_THREADS = "t.originator = 'Codex Desktop' AND t.thread_source = 'user' AND t.archived = 0"
 
 # 只读最新一轮的可见回复。新回合还没输出时，不能把上一轮的答案带过来。
+# {window} 由调用方填：最近有活动的，或 App Server 确认运行时 active 的（不限时间）。
 _DESKTOP_TURNS = f"""
 SELECT t.id, t.name, t.title, t.cwd, r.turn_id, r.status, r.completed_at,
        r.started_at, t.updated_at,
@@ -33,8 +34,13 @@ FROM threads t JOIN history.thread_turns r ON r.thread_id = t.id AND r.turn_id =
     ORDER BY rollout_ordinal DESC LIMIT 1
 )
 WHERE {_DESKTOP_THREADS}
-  AND t.updated_at >= :since AND (r.completed_at IS NULL OR r.completed_at >= :since)
+  AND ({{window}})
 """
+
+# 最近有活动的线程；运行时 active 的线程由宿主快照按 ID 补进来，两条路径同样受归属和归档过滤。
+# 仅出现在 loaded 列表里的空闲历史线程不是活动，不能据此补行。
+_RECENT = "t.updated_at >= :since AND (r.completed_at IS NULL OR r.completed_at >= :since)"
+_ACTIVE = "t.id IN (SELECT value FROM json_each(:active))"
 
 # 通知用：时间窗内每个已结束的回合各一行，两次轮询之间连着完成多轮、或直接失败都不会漏。
 # 只取状态和时间，不碰 thread_items 里的消息正文。
@@ -63,11 +69,22 @@ def _thread_title(name, title, cwd):
     return name or title or Path(cwd or '').name or 'Codex'
 
 
-def desktop_rows(home, since, snippet_max, detail_max):
+def desktop_rows(home, since, snippet_max, detail_max, conversation_key=None, targets=None, active=(), on_busy=None):
+    """active 是 App Server 确认运行时 status.type=active 的线程 ID。最近没索引活动、
+    但仍在运行或等待输入的主会话也一并给出；空闲的 loaded 历史线程不算。
+    来源、归属、归档和公开内容仍只认本地索引。"""
+    active = frozenset(active)
+    params = {'since': since}
+    window = _RECENT
+    if active:
+        params['active'] = json.dumps(sorted(active))
+        window += " OR " + _ACTIVE
     try:
         with _desktop_db(home) as db:
-            turns = db.execute(_DESKTOP_TURNS, {'since': since}).fetchall()
-    except sqlite3.Error:
+            turns = db.execute(_DESKTOP_TURNS.format(window=window), params).fetchall()
+    except sqlite3.Error as error:
+        if on_busy and getattr(error, 'sqlite_errorcode', 0) & 0xff in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+            on_busy()
         return  # 未安装、数据库忙或版本不兼容时，不影响其他工具。
 
     for turn in turns:
@@ -78,20 +95,25 @@ def desktop_rows(home, since, snippet_max, detail_max):
         text = message.get('text') if isinstance(message, dict) else None
         body = text.strip()[:detail_max] if isinstance(text, str) else ''
         status = turn['status']
+        runtime_active = turn['id'] in active
+        running = status == 'inProgress' or runtime_active
+        if runtime_active and status != 'inProgress':
+            # 运行时已开始新回合而索引还没追上：不能把上一轮的答案当成当前回复。
+            body = ''
         cwd = turn['cwd'] or ''
         title = _thread_title(turn['name'], turn['title'], cwd)
         ended = (turn['completed_at'] or 0) * 1000
         row = {
             'id': 'codex-desktop:' + sha256(turn['id'].encode()).hexdigest()[:16],
             'kind': 'CODEX', 'tty': '', 'cwd': cwd, 'title': title, 'hint': '桌面端',
-            'state': 'running' if status == 'inProgress' else 'idle',
-            'err': '回合失败' if status == 'failed' else '',
+            'state': 'running' if running else 'idle',
+            'err': '回合失败' if status == 'failed' and not running else '',
             'snippet': body[:snippet_max], 'detail': body, 'detailFmt': 'md',
             'pending': [], 'subs': [], 'pane': '', 'since': ended or (turn['started_at'] or turn['updated_at']) * 1000,
             'turnId': sha256(turn['turn_id'].encode()).hexdigest()[:16],
-            'finishedAt': ended if status in ('completed', 'failed') else 0,
+            'finishedAt': ended if not running and status in ('completed', 'failed') else 0,
         }
-        if status == 'inProgress':
+        if running:
             latest = json.loads(turn['latest'] or '{}')
             kind = latest.get('type')
             phase = '正在处理任务'
@@ -105,6 +127,11 @@ def desktop_rows(home, since, snippet_max, detail_max):
                 prompt = ('choice', row['id'], latest['ordinal'])
             row.update(activity((turn['started_at'] or 0) * 1000, phase,
                                 completed=turn['completed_tools'], prompt=prompt))
+        if conversation_key:
+            row['conversationKey'] = conversation_key('codex', turn['id'])
+            if targets is not None:
+                # 原始 ID 仅供本机核实会话与回合，不能混入交给手机的行。
+                targets.append(dict(row, threadId=turn['id'], desktopTurnId=turn['turn_id']))
         yield row
 
 

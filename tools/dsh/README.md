@@ -1,16 +1,18 @@
 # DeepSeek Harness 桌面版 · dsh-inkfinch
 
-点击墨雀发出的 Mac 通知，DSH 打开产生该通知的会话。即使两个会话同名或在同一项目里，也按会话 ID 区分。目标是**原会话**，不是滚动到历史中的某条消息。手机通知和看板继续走原有采集逻辑，不依赖此插件。
+点击墨雀发出的 Mac 通知，DSH 打开产生该通知的会话。插件 0.2.0 还支持从已配对的手机向空闲的原会话发送语音核稿。两项操作都按会话 ID 区分同名对话。只读看板和手机通知可以独立使用。
 
 ## 安装或更新
 
 1. 在 Mac 上至少启动一次 DeepSeek Harness，让它创建 `desktop` 配置，然后用 `⌘Q` 完全退出。已在 DSH 桌面版 `0.2.3-alpha.2` 实测：点击系统横幅能从未启动状态打开目标会话，也能在已打开的窗口里切换到另一会话。
 2. [构建并安装本版墨雀](../../macos/README.md#构建与安装)到 `~/Applications/InkFinch.app`，打开并允许 macOS 通知。
-3. 下载 [DSH 插件压缩包](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/dsh-inkfinch-0.1.0.zip)，解压后进入 `dsh-inkfinch/` 运行 `node install.mjs`。如果使用源码，在仓库根目录运行 `node tools/dsh/install.mjs` 即可。安装完成后启动 DSH。更新插件时重新执行第 1、3 步。CLI 不管理 `desktop` 配置，不要把插件装到 `web` 或其他配置里。
+3. 解压本次构建的 `InkFinch-plugins.zip`，在 `dsh-inkfinch/` 运行 `node install.mjs`。使用源码时，在仓库根目录运行 `node tools/dsh/install.mjs`。安装完成后启动 DSH。更新插件时重新执行第 1、3 步。旧的 0.1.0 插件仅支持通知定位。
 
 安装脚本只复制 `package.json` 和清单声明的运行文件到 `~/.local/share/inkfinch/plugins/dsh-inkfinch/`，在 `~/.dsh/profiles/desktop/` 的 `node_modules` 下建立本地链接，并在该配置的 `package.json` 注册依赖和组合包。若使用 `DSH_HOME`，请确保命令行与桌面版指向同一目录。安装前的清单和旧版插件备份在脚本打印的 `~/.local/share/inkfinch/backups/dsh-…/`。安装过程不联网，不改写用户的 `cordis.patch.yml` 或 DSH 应用包。
 
 ## 验证与排查
+
+在 Mac 和手机完成[设备配对](../../macos/README.md#语音回复)，在 DSH 桌面版打开一个普通会话并完成一轮。手机选中对应会话后，点麦克风录音，停止、核对草稿，再点发送。仅最近 10 分钟有活动且宿主已加载的空闲会话可回复。已归档、子代理、正在处理请求或已有用户消息排队的会话会关闭发送。
 
 让两个会话分别结束一轮任务，切到别处，再逆序点击两条**墨雀**通知。核对 DSH 左栏实际选中的对话；点菜单栏小鸟可以查看定位结果。完成、出错和达到输出上限会提醒；子代理、主动取消和中断不提醒。墨雀未运行时不补发。DSH 自带的通知或其他插件发出的通知不会被墨雀接管。
 
@@ -20,7 +22,9 @@
 
 ## 本机协议与测试
 
-宿主监听实时 `session/event`，只将会话 ID、回合号、结束原因和项目目录名交给墨雀的 `--dsh-hook`，不传聊天内容。点击时墨雀用 `dsh://open` 唤起桌面版，由 `--focus-dsh` 向当前用户私有目录 `~/.agentdesk/dsh/` 内唯一在线的 Unix 套接字提交会话 ID。插件复用 DSH 的 owner 路由，不新增网络监听端口。前台工作区就绪后领取仍有效的请求，调用 `openSession`，以该 ID 的 `retainedBy.mainView` 确认结果。不模拟键盘、不发送消息，也不改写会话文件。
+通知监听 `session/event`，只将会话 ID、回合号、结束原因和项目目录名交给墨雀的 `--dsh-hook`。点击时墨雀用 `dsh://open` 唤起桌面版，由 `--focus-dsh` 向当前用户私有目录 `~/.agentdesk/dsh/` 内唯一在线的 Unix 套接字提交会话 ID。插件复用 DSH 的 owner 路由，在前台工作区就绪后调用 `openSession`，以该 ID 的 `retainedBy.mainView` 确认结果。
+
+语音回复单独使用 `~/.agentdesk/reply/reply.sock`。插件在领取前后核对当前 Agent、回合与队列，调用 `sessionController.prompt` 提交纯文本。宿主接受且新增的收件队列或用户消息中出现匹配的 `source.rpcId` 和正文，手机才显示已送达。没有明确回执时，先在 DSH 核对原会话。该操作不切换焦点。
 
 ```bash
 node --test tools/dsh/test/*.test.js

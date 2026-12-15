@@ -66,3 +66,31 @@ if CommandLine.arguments.contains("--check-input") {
 MainActor.assumeIsolated { checkAttempts() }
 print("DSH attempts passed")
 print("Notification routes passed")
+
+// 与 WKWebView 一样走 JSON 布尔值和数字桥接，不能把 1 当作确认。
+func command(_ input: String) throws -> ConsoleCommand? {
+    ConsoleCommand(try JSONSerialization.jsonObject(with: Data(input.utf8)))
+}
+for request in [#"{"action":"stop"}"#, #"{"action":"install","confirm":1}"#,
+                #"{"action":"installModel","confirm":true,"path":"/tmp"}"#,
+                #"{"action":"integration","confirm":true,"value":"--help"}"#,
+                #"{"action":"integration","confirm":true,"value":"vscode"}"#,
+                #"{"action":"revoke","confirm":true,"value":"dev_abc"}"#,
+                #"{"action":"login","confirm":true,"value":1}"#,
+                #"{"action":"poll","confirm":true,"value":120.5}"#,
+                #"{"action":"poll","confirm":true,"value":4}"#,
+                #"{"action":"board","value":"http://localhost"}"#,
+                #"{"action":"other"}"#] {
+    let result = try command(request)
+    precondition(result == nil, "Unexpected console command")
+}
+for request in [#"{"action":"snapshot"}"#, #"{"action":"pair","confirm":true}"#,
+                #"{"action":"login","confirm":true,"value":false}"#,
+                #"{"action":"integration","confirm":true,"value":"dsh"}"#,
+                #"{"action":"poll","confirm":true,"value":120}"#,
+                #"{"action":"provider","confirm":true,"value":"qwen"}"#,
+                #"{"action":"revoke","confirm":true,"value":"dev_0123456789abcdef"}"#] {
+    let result = try command(request)
+    precondition(result != nil, "Expected console command")
+}
+print("Console command checks passed")

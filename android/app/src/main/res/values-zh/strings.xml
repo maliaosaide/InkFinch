@@ -1,4 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">墨雀</string>
+    <string name="back">返回</string>
+    <string name="done">完成</string>
+
+    <!-- 设备配对 -->
+    <string name="pair_title">连接 Mac</string>
+    <string name="pair_intro">在 Mac 菜单栏点墨雀，选择「配对手机」。一次配对即可使用看板、通知和语音回复。</string>
+    <string name="pair_connect">连接</string>
+    <string name="pair_host_hint">Mac 的地址，例如 192.168.1.8</string>
+    <string name="pair_scan">扫描局域网</string>
+    <string name="pair_scanning">搜索中…</string>
+    <string name="pair_found">找到：%1$s</string>
+    <string name="pair_not_found">没找到，手动填地址</string>
+    <string name="pair_fingerprint_label">证书指纹</string>
+    <string name="pair_connecting">正在连接 Mac…</string>
+    <string name="pair_verify">核对指纹与 Mac 上的一致后，输入六位配对码。</string>
+    <string name="pair_code_hint">六位配对码</string>
+    <string name="pair_code_invalid">请输入六位数字</string>
+    <string name="pair_submit">配对</string>
+    <string name="pair_pairing">配对中…</string>
+    <string name="pair_failed">配对失败：%1$s</string>
+    <string name="pair_connect_failed">%1$s</string>
+    <string name="pair_no_host">请填写 Mac 的地址</string>
+    <string name="pair_recheck">地址改过了，请重新连接并核对指纹后再配对</string>
+
+    <!-- 原生设置页 -->
+    <string name="settings_title">设置</string>
+    <string name="settings_mac">已连接的 Mac  %1$s</string>
+    <string name="settings_change">更改地址或重新配对</string>
+    <string name="settings_disconnect">解除配对</string>
+    <string name="settings_disconnect_prompt">解除后，看板、通知和语音回复将停止，待确认的草稿会清除。</string>
+    <string name="settings_cloud_consent">允许 DeepSeek 在云端转写录音（可选）</string>
+    <string name="settings_cloud_title">云端转写</string>
+    <string name="settings_cloud_consent_hint">默认由 Mac 本地识别。仅当 Mac 选择 DeepSeek 且你同意后，录音才会发送到云端并按时长计费。</string>
+
+    <!-- 看板 -->
+    <string name="board_offline">已离线 · 自动重连中</string>
+    <string name="board_reconnect">重新配对</string>
+    <string name="board_retry">重试</string>
+    <string name="board_connect_failed">连不上服务器</string>
+    <string name="webview_too_old">请更新 Android System WebView 后重新打开墨雀。</string>
+
+    <!-- 录音权限与云端转写 -->
+    <string name="mic_denied">没有麦克风权限，无法录音</string>
+    <string name="cloud_consent_title">把录音交给 DeepSeek 云端转写？</string>
+    <string name="cloud_consent_body">配对的 Mac 当前使用 DeepSeek 识别。录音会由 Mac 转给 DeepSeek 在云端的识别服务。识别结果只是草稿，发送前需要你确认。同意后不再重复询问，可以在设置里关闭。</string>
+    <string name="cloud_consent_agree">同意</string>
+    <string name="cloud_consent_decline">暂不</string>
+    <string name="cloud_consent_declined">没有同意云端转写，无法录音</string>
 </resources>

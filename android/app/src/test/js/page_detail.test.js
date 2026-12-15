@@ -23,6 +23,13 @@ test('only the right detail pages, from the current touch position with reading 
   assert.equal(b.turn(-1), 75);
 });
 
+test('the draft panel is excluded from the visible page height', () => {
+  const b = board();
+  b.document.querySelector = () => ({offsetHeight: 160});
+  assert.equal(b.turn(1), 170);
+  assert.equal(b.turn(-1), 0);
+});
+
 test('fast turns clamp each step including reversals, with one scroll per frame', () => {
   const b = board();
   assert.equal(b.turn(-1, -1, 1), 306);

@@ -1,0 +1,6 @@
+{
+  "description": "InkFinch reply delivery: registers the interactive session with the local InkFinch service over its private Unix socket, polls for messages bound to this session and submits them as the person's own words; reports turn state. Nothing is written to disk.",
+  "modules": [
+    "./register.ts"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "inkfinch",
+  "version": "0.1.0",
+  "description": "让墨雀手机看板把语音回复作为普通用户消息投递到当前 Claude Code 交互会话，并即时上报回合状态。",
+  "author": {
+    "name": "InkFinch"
+  },
+  "license": "AGPL-3.0-only"
+}

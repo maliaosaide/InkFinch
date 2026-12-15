@@ -4,7 +4,7 @@ import AppKit
 @MainActor
 final class DashboardMenu: NSObject, NSMenuDelegate {
     private let refresh: () -> Void
-    private let perform: (MenuAction) -> Void
+    private let navigate: (ConsolePage) -> Void
     private let statusItem: NSStatusItem
     private let menu = NSMenu()
 
@@ -12,20 +12,14 @@ final class DashboardMenu: NSObject, NSMenuDelegate {
     private let headerView = DashboardHeaderView(width: 236)
     private let noteItem = NSMenuItem()
     private let noteView = DashboardNoteView(width: 236)
-    private var items: [MenuAction: NSMenuItem] = [:]
-    private let serviceSeparator = NSMenuItem.separator()
-
-    init(refresh: @escaping () -> Void, perform: @escaping (MenuAction) -> Void) {
+    init(refresh: @escaping () -> Void, navigate: @escaping (ConsolePage) -> Void) {
         self.refresh = refresh
-        self.perform = perform
+        self.navigate = navigate
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         super.init()
         configure()
+        configureMainMenu()
         update(MenuModel())
-    }
-
-    func show() {
-        statusItem.button?.performClick(nil)
     }
 
     /// 菜单打开时原地更新，保留原有动作目标。
@@ -45,37 +39,8 @@ final class DashboardMenu: NSObject, NSMenuDelegate {
 
         if let note = state.note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty {
             setNote(note)
-        } else if state.busy {
-            setNote("正在处理…")
         } else {
             noteItem.isHidden = true
-        }
-
-        let busy = state.busy
-        let online = state.service == .online
-        let loaded = online || state.service == .unavailable
-        let missing = state.service == .missing
-        let stopped = state.service == .stopped
-
-        for action in [MenuAction.board, .console, .pair] {
-            items[action]?.isEnabled = online && !busy
-        }
-        items[.notificationSettings]?.isEnabled = true
-        items[.toggleLogin]?.isEnabled = !busy
-        items[.toggleLogin]?.state = state.login ? .on : .off
-        items[.toggleLogin]?.title = state.approvalRequired ? "登录时启动（需系统批准）" : "登录时启动"
-        items[.toggleLogin]?.toolTip = state.approvalRequired
-            ? "在系统设置 › 通用 › 登录项 中允许墨雀。"
-            : "登录 Mac 时自动启动墨雀。"
-        items[.quit]?.isEnabled = true
-
-        items[.install]?.isHidden = !missing
-        items[.start]?.isHidden = !stopped
-        items[.stop]?.isHidden = !loaded
-        items[.restart]?.isHidden = !loaded
-        serviceSeparator.isHidden = !(missing || stopped || loaded)
-        for action in [MenuAction.install, .start, .stop, .restart] {
-            items[action]?.isEnabled = !busy
         }
 
         statusItem.button?.toolTip = "墨雀 · \(service.tooltip)"
@@ -105,34 +70,55 @@ final class DashboardMenu: NSObject, NSMenuDelegate {
 
         menu.addItem(headerItem)
         menu.addItem(.separator())
-        addAction("打开看板", .board, to: menu)
-        addAction("打开控制台", .console, to: menu)
-        menu.addItem(.separator())
-        addAction("配对手机", .pair, to: menu, toolTip: "在手机上输入墨雀显示的六位配对码。")
-        addAction("通知设置", .notificationSettings, to: menu)
-        addAction("登录时启动", .toggleLogin, to: menu, toolTip: "登录 Mac 时自动启动墨雀。")
-        menu.addItem(serviceSeparator)
-        addAction("安装后台服务", .install, to: menu)
-        addAction("启动服务", .start, to: menu)
-        addAction("停止服务", .stop, to: menu)
-        addAction("重启服务", .restart, to: menu)
+        addPage(.overview, to: menu, title: "打开墨雀")
+        addPage(.board, to: menu, title: "打开看板")
+        addPage(.maintenance, to: menu, title: "服务控制台")
+        addPage(.settings, to: menu, title: "设置…")
         menu.addItem(noteItem)
         menu.addItem(.separator())
-        addAction("退出墨雀", .quit, to: menu, key: "q")
-
+        menu.addItem(withTitle: "退出墨雀", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem.menu = menu
     }
 
-    private func addAction(_ title: String, _ action: MenuAction, to menu: NSMenu, key: String = "", toolTip: String? = nil) {
-        let item = NSMenuItem(title: title, action: #selector(activate(_:)), keyEquivalent: key)
+    private func addPage(_ page: ConsolePage, to menu: NSMenu, title: String? = nil, key: String = "") {
+        let item = menu.addItem(withTitle: title ?? page.title, action: #selector(activate(_:)), keyEquivalent: key)
         item.target = self
-        item.representedObject = action
-        item.toolTip = toolTip
-        if !key.isEmpty {
-            item.keyEquivalentModifierMask = [.command]
+        item.representedObject = page
+    }
+
+    private func configureMainMenu() {
+        let bar = NSMenu()
+        func submenu(_ title: String) -> NSMenu {
+            let group = NSMenu(title: title)
+            bar.addItem(withTitle: title, action: nil, keyEquivalent: "").submenu = group
+            return group
         }
-        menu.addItem(item)
-        items[action] = item
+        let app = submenu("墨雀")
+        app.addItem(withTitle: "关于墨雀", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.addItem(.separator())
+        addPage(.settings, to: app, title: "设置…", key: ",")
+        app.addItem(.separator())
+        app.addItem(withTitle: "隐藏墨雀", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(withTitle: "退出墨雀", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+
+        let edit = submenu("编辑")
+        edit.addItem(withTitle: "撤销", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "重做", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "复制", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let go = submenu("前往")
+        for (i, page) in ConsolePage.allCases.enumerated() where page != .settings {
+            addPage(page, to: go, key: String(i + 1))
+        }
+        let window = submenu("窗口")
+        window.addItem(withTitle: "关闭窗口", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        window.addItem(withTitle: "最小化", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        window.addItem(withTitle: "缩放", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+        NSApp.mainMenu = bar
+        NSApp.windowsMenu = window
     }
 
     private func setNote(_ text: String) {
@@ -184,8 +170,8 @@ final class DashboardMenu: NSObject, NSMenuDelegate {
     }
 
     @objc private func activate(_ sender: NSMenuItem) {
-        guard let action = sender.representedObject as? MenuAction else { return }
-        perform(action)
+        guard let page = sender.representedObject as? ConsolePage else { return }
+        navigate(page)
     }
 }
 

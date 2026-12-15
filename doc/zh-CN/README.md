@@ -31,7 +31,7 @@
   <a href="#支持的工具">支持的工具</a> ·
   <a href="#常见问题">常见问题</a> ·
   <a href="#配套插件">配套插件</a> ·
-  <a href="../../macos/README.md">Mac 菜单栏</a>
+  <a href="../../macos/README.md">Mac 应用</a>
 </p>
 
 ![墨雀横屏看板：左侧按待处理、在跑、等你排列会话，右侧展示所选任务的阶段、用时和工具调用进度](../board-example.png)
@@ -107,14 +107,14 @@ Agent 明确要求选择、确认或输入时，会话跳到最前面，手机�
 
 ### 数据不出局域网
 
-手机和 Mac 直连，不需要云端中转、Google 移动服务或 USB 常连。墨雀只读观察本机会话记录，不向终端输入文字，也不修改其他工具的配置。
+手机和 Mac 直连，不需要云端中转、Google 移动服务或 USB 常连。查看看板不会修改会话。[宿主接入管理](../../macos/README.md#宿主接入与更新保护)只在 Mac 本机开放，安装或修复指定接入需要本机明确确认。回复通过宿主接口发送，不模拟按键。
 
 ## 支持的工具
 
 | 工具 | 手机看板与提醒 | 点击 Mac 通知 |
 | --- | --- | --- |
 | **Claude Code CLI** | 当前会话、回复、工具调用和子任务；识别选择与权限确认 | 配置 [Claude Hook](../../macos/README.md#claude-code-cli本地-vs-code) 和 [VS Code 扩展](../../tools/vscode/README.md)，定位本地集成终端 |
-| **Codex 桌面版** | 近 30 分钟的本地用户会话，排除子任务和归档；读取回合状态、回复及可识别的结构化问题 | 通过 `codex://` 打开原对话，不需要插件 |
+| **Codex 桌面版** | 共享 App Server 中正在运行或等待输入的本地用户会话（`status.type = active`），以及近 30 分钟有真实回合活动的会话；仅在内存中加载但已空闲的历史线程、子任务和归档不显示 | 通过 `codex://` 打开原对话，不需要插件 |
 | **DeepSeek Harness（DSH）** | 近 10 分钟有实际回合活动的会话；识别提问和审批。只打开、恢复或改名不会重新计时 | 安装 [DSH 插件](../../tools/dsh/README.md)，按会话 ID 定位，不靠标题猜测 |
 | **pi CLI** | [pi 扩展](../../tools/README.md#pi-cli)提供回合状态、工具进度、回复和待输入提醒 | pi 扩展配合 VS Code 扩展，回到原终端 |
 | **Antigravity CLI（`agy`）** | 只读当前终端绑定的本机会话；显示进度、最终回复和确认的失败 | VS Code 用扩展；系统「终端」按 TTY 定位，首次可能需要自动化权限。无需 AGY 插件 |
@@ -135,9 +135,13 @@ Agent 明确要求选择、确认或输入时，会话跳到最前面，手机�
 
 这些插件都在本仓库的 [`tools/`](../../tools/README.md) 下维护，安装方式、版本要求和卸载步骤见[插件说明](../../tools/README.md)。只在手机看 Claude Code、Codex 桌面版、DSH 或 AGY，不需要安装插件；Codex 桌面版靠 `codex://` 跳转，系统「终端」里的 `agy` 按 TTY 定位。**pi 是例外：不装扩展就只能看到进程，拿不到真实回合状态。**
 
+## 语音回复
+
+手机与 Mac 只需配对一次。看板、后台通知、录音转写和原会话回复共用 HTTPS 连接。可以在手机上录音、核稿，点「发送」回复 Claude Code、pi、DSH 或 Codex 桌面会话。DSH 需要 0.2.0 插件，Codex 桌面版需要使用共享 App Server。默认使用 Mac 本机的 Qwen3-ASR，选择 DeepSeek 并单独同意后才会将录音发送至云端计费。[Mac 配置](../../macos/README.md#语音回复) · [Android 操作](../../android/README.md#语音回复)
+
 ## 快速开始
 
-**你需要**：一台 macOS 13+ 的 Mac 和一部 Android 10+ 手机或墨水屏设备，连接同一个可信局域网。Apple Silicon 可直接使用菜单栏 App；Intel Mac 需要从源码构建。日常使用不需要 USB。
+**你需要**：一台 macOS 13+ 的 Mac 和一部 Android 10+ 手机或墨水屏设备，连接同一个可信局域网。Apple Silicon 可直接使用 Mac 应用；Intel Mac 需要从源码构建。日常使用不需要 USB。
 
 **只想先在手机上看状态**：完成第 1、2 步即可；第 3 步是按需的 Mac 通知和插件。
 
@@ -145,12 +149,12 @@ Agent 明确要求选择、确认或输入时，会话跳到最前面，手机�
 
 这一步只需要做一次。后台服务负责读取本机 AI 工具的会话记录、提供手机看板和完成配对。
 
-**方式 A：菜单栏 App（推荐，Apple Silicon + macOS 13+）**
+**方式 A：Mac 应用（推荐，Apple Silicon + macOS 13+）**
 
-1. 下载 [InkFinch-macOS-arm64.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/InkFinch-macOS-arm64.zip)，解压。
+1. 从 [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.8.3) 下载并解压 `InkFinch-macOS-arm64.zip`，或在项目根目录运行 `bash scripts/build-mac-app.sh` 使用 `build/macos/InkFinch.app`。
 2. 把 `InkFinch.app` 放进 `~/Applications/`。后面的命令都按这个位置写；放到 `/Applications/` 也能用，但路径要相应替换。
 3. 打开 `InkFinch.app`。如果 macOS 提示无法验证开发者，按[常见问题](#常见问题)处理，不要关闭系统安全检查。
-4. 点菜单栏的小鸟图标 →「安装后台服务」。首次安装会联网创建 Python 环境，通常需要几分钟。
+4. 进入主窗口的「维护」，安装后台服务。首次安装会联网创建 Python 环境，通常需要几分钟。
 5. 如果提示缺少 Python 3.12，先在终端运行：
 
     ```bash
@@ -158,11 +162,11 @@ Agent 明确要求选择、确认或输入时，会话跳到最前面，手机�
     uv python install 3.12
     ```
 
-装完后，`curl -fsS http://127.0.0.1:8099/healthz` 返回 `ok` 就说明服务已经启动。连接失败时，点菜单栏小鸟 →「打开控制台」查看日志。
+装完后，`curl -fsS http://127.0.0.1:8099/healthz` 返回 `ok` 就说明服务已经启动。服务离线时仍可在 Mac 应用的「维护」检查状态或重新启动。
 
 **方式 B：只装后台服务（Intel Mac 或不想用 App）**
 
-1. 下载并解压 [v0.5.1 源码](https://github.com/maliaosaide/InkFinch/archive/refs/tags/v0.5.1.zip)。
+1. 使用与 Android 客户端相同版本的项目源码。
 2. 在解压后的项目根目录运行：
 
     ```bash
@@ -171,7 +175,7 @@ Agent 明确要求选择、确认或输入时，会话跳到最前面，手机�
 
 服务会安装到 `~/.local/share/inkfinch/`，由用户级 `launchd` 管理并开机自启。安装脚本优先使用 `~/.local/bin/python3.12`；没有的话先按上面的 `brew install uv && uv python install 3.12` 安装。
 
-两种方式使用同一套后台服务，不需要重复安装。**方式 B 不包含菜单栏 App，因此没有 Mac 桌面通知；需要通知时请用方式 A。** 读取 DSH 本地记录还需要 `zstd`，查看 tmux 窗格需要 `tmux`，按需安装：
+两种方式使用同一套后台服务，不需要重复安装。**方式 B 不包含 Mac 应用，因此没有 Mac 桌面通知；需要通知时请用方式 A。** 读取 DSH 本地记录还需要 `zstd`，查看 tmux 窗格需要 `tmux`，按需安装：
 
 ```bash
 brew install zstd   # DSH 本地记录
@@ -180,27 +184,27 @@ brew install tmux   # tmux 窗格
 
 ### 2. 安装 Android App 并配对
 
-1. 在设备上下载 [InkFinch-debug.apk](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/InkFinch-debug.apk)。
-2. 用文件管理器打开 APK 安装。Android 可能提示「允许来自此来源的应用」，按系统提示允许本次安装。当前是 Debug 签名版本。
-3. 在 Mac 菜单栏小鸟中选择「配对手机」→「开启配对」，屏幕上会出现六位配对码。只装了后台服务时，在 Mac 终端运行：
+1. 从 [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.8.3) 下载正式签名的 `InkFinch-0.8.3.apk`，或在项目根目录运行 `bash scripts/build-apk.sh` 后，将生成的 `android/app/build/outputs/apk/InkFinch.apk` 传到设备。自行构建设备包需要按[Android 文档](../../android/README.md#从源码构建)在本机配置正式签名。
+2. 用文件管理器打开 APK 安装。Android 可能提示「允许来自此来源的应用」，按系统提示允许本次安装。正式版使用项目的发布签名；如果设备上还装着旧版测试签名客户端，请先卸载一次再安装正式版。
+3. 在 Mac 应用的「手机与设备」发起配对。窗口会显示局域网地址、证书指纹和六位配对码。只装后台时，在 Mac 终端运行以下命令。
 
     ```bash
     cd ~/.local/share/inkfinch
     ./venv/bin/python -m app.main --pair
     ```
 
-4. 在设备上打开「墨雀」，点「扫描局域网」。核对列表中的 Mac 地址，选中后输入六位配对码，点「配对」。配对码 5 分钟内有效。
+4. 手机点「扫描局域网」，选「连接」。核对两端证书指纹一致，输入六位码并点「配对」。配对码 5 分钟内有效，只能使用一次。
 5. 进入看板后允许通知权限。如果有正在运行的会话，左栏会开始出现条目。
 
-扫描不到 Mac 时，先确认两台设备连接的是同一个 Wi-Fi（访客网络或开启 AP 隔离的路由器可能不行），再在设备上手动填写 `http://<Mac 的局域网 IP>:8099`。默认用 TCP `8099` 提供看板，UDP `9999` 用于自动发现；Mac 防火墙需要放行这两个端口。
+扫描不到 Mac 时，可以直接填写 Mac 的局域网 IP。请确认两台设备在同一局域网，防火墙放行 TCP `8100`。自动发现使用 UDP `9999`。
 
 ### 3. 按需安装插件和开启桌面通知
 
-这一步需要菜单栏 App（方式 A）；只用后台服务时没有 Mac 通知，可以跳过。插件也不是看板的前置条件：只在手机看 Claude Code、Codex 桌面版、DSH 或 AGY，可以不装。完整说明见[插件说明](../../tools/README.md)。
+这一步需要 Mac 应用（方式 A）；只用后台服务时没有 Mac 通知，可以跳过。插件也不是看板的前置条件：只在手机看 Claude Code、Codex 桌面版、DSH 或 AGY，可以不装。完整说明见[插件说明](../../tools/README.md)。
 
 #### 3.1 VS Code 扩展（Claude Code / pi / agy 回终端）
 
-1. 下载 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/inkfinch.terminal-focus-0.0.1.vsix)。
+1. 下载 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.8.3/inkfinch.terminal-focus-0.0.1.vsix)。
 2. 打开 VS Code，进入扩展面板，点右上角 `...` →「从 VSIX 安装」，选择刚下载的文件。
 3. 扩展要求 VS Code `^1.150.0`；版本太老先升级 VS Code。首次从通知跳转时，VS Code 可能要求确认打开链接，允许即可。
 
@@ -258,7 +262,7 @@ python3 scripts/build-vscode-extension.py
 
 #### 3.3 pi 扩展（回合状态 / 正文 / 待输入提醒）
 
-1. 下载 [inkfinch.ts](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/inkfinch.ts)，或直接使用仓库里的 `tools/pi/inkfinch.ts`。
+1. 使用本版仓库中的 `tools/pi/inkfinch.ts`。
 2. 把文件放进 pi 的扩展目录（下面按文件在 `~/Downloads` 为例）：
 
     ```bash
@@ -273,7 +277,7 @@ python3 scripts/build-vscode-extension.py
 
 需要 Node.js。
 
-1. 下载 [dsh-inkfinch-0.1.0.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/dsh-inkfinch-0.1.0.zip)。
+1. 使用本版插件包里的 `dsh-inkfinch/` 或仓库中的 `tools/dsh/`。
 2. 先启动一次 DeepSeek Harness，再用 `⌘Q` 完全退出。
 3. 解压后进入目录并安装：
 
@@ -286,25 +290,25 @@ python3 scripts/build-vscode-extension.py
 
 #### 3.5 开启 macOS 通知
 
-安装完需要的插件后，点菜单栏小鸟 →「通知设置」，在系统设置中允许墨雀通知。完成、失败和待处理提醒才会出现在 Mac 上。
+安装完需要的插件后，在墨雀「设置」中打开系统通知设置，在系统设置中允许墨雀通知。完成、失败和待处理提醒才会出现在 Mac 上。
 
 **装好后确认**：`curl -fsS http://127.0.0.1:8099/healthz` 返回 `ok`；手机看板能看到本机会话；如果装了通知插件，跑完一个任务后 Mac 应收到通知，点击能回到原会话。
 
-退出菜单栏 App 只会停止 Mac 通知；**停止后台服务**才会让设备离线。
+关闭主窗口后 Dock 图标收起，菜单栏图标保留；点菜单栏里的「设置…」可以重开并进入设置页。关闭主窗口不会停止通知。退出 Mac 应用只会停止 Mac 通知；**停止后台服务**才会让设备离线。
 
 ## 注意事项
 
 下面几项会直接影响提醒是否及时、以及看板会显示什么，使用前请确认：
 
-- **轮询节奏**：手机后台默认每 20 秒检查一次，可在「设置」中调到 5–120 秒。设为 5 秒更及时，也更耗电。手机重启后，打开一次墨雀恢复监控。
+- **轮询节奏**：手机后台默认每 20 秒检查一次，可在 Mac 看板的「设置」中调到 5–120 秒。设为 5 秒更及时，也更耗电。手机重启后，打开一次墨雀恢复监控。
 - **提醒不补发**：两次轮询之间已经解决的问题不会补发；首次轮询也不补发历史完成记录。同一会话连跑多轮时，只追踪最新一轮。
 - **锁屏可见**：手机和 Mac 的通知都可能出现在锁屏上。看板能显示项目路径、代码、回复和部分终端输出。
-- **只在可信局域网使用**：默认使用明文 HTTP，请勿映射到公网，也不要分享配对码或带访问凭据的链接。
+- **局域网安全**　手机固定信任配对时核对的 Mac 证书。证书变更时请重新核对并配对。本机控制台只监听 `127.0.0.1:8099`。
 
 ## 常见问题
 
 **手机扫描不到 Mac？**<br>
-确认两台设备在同一局域网，再手动填写 `http://<Mac 的局域网 IP>:8099`。检查 Mac 防火墙是否放行 TCP `8099`，自动发现使用 UDP `9999`。
+扫描不到 Mac 时，可以直接填写 Mac 的局域网 IP。请确认两台设备在同一局域网，防火墙放行 TCP `8100`。自动发现使用 UDP `9999`。
 
 **为什么 Codex CLI 和未安装扩展的 pi 没有完成提醒？**<br>
 这两种情况只能看到进程和可读取的 tmux 画面，「运行中」也不代表正在生成回复。需要可靠的回合状态、正文和待处理提醒时，安装对应的[插件](../../tools/README.md)。
@@ -313,19 +317,19 @@ python3 scripts/build-vscode-extension.py
 发布版只提供 Apple Silicon 包，使用本地临时签名、未经公证。请从源码构建，不要关闭系统安全检查。
 
 **墨雀会替我发消息或点确认吗？**<br>
-不会。选择、确认和输入都在原会话完成；墨雀只读观察，不向终端输入文字。
+手机只在你核对草稿并点「发送」后提交回复。权限确认、选择等操作仍在原会话完成。
 
 ## 开发与校验
 
 各端的构建、安装和测试命令都在对应文档里，这里只做索引：
 
 - [Android 客户端](../../android/README.md)：构建 APK、安装、通知和音量键测试。
-- [Mac App](../../macos/README.md)：菜单栏 App 构建、后台服务、通知定位与限制。
+- [Mac App](../../macos/README.md)：Mac 应用构建、后台服务、通知定位与限制。
 - [插件总览](../../tools/README.md)：VS Code、pi、DSH 的安装选择和版本要求。
 - [VS Code 扩展](../../tools/vscode/README.md)：终端定位协议、安装与卸载。
 - [DSH 桌面版插件](../../tools/dsh/README.md)：安装、备份与卸载。
 - [pi 扩展](../../tools/README.md#pi-cli)：文件位置、`/reload` 和兼容版本。
-- [发布附件及 SHA-256 校验文件](https://github.com/maliaosaide/InkFinch/releases/tag/v0.5.1)：APK、macOS App 和插件。
+- [发布附件及 SHA-256 校验文件](https://github.com/maliaosaide/InkFinch/releases/tag/v0.8.3)：APK、macOS App 和插件。
 
 ## 友情链接
 

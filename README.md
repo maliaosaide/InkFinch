@@ -31,7 +31,7 @@
   <a href="#supported-tools">Supported tools</a> ·
   <a href="#plugins">Plugins</a> ·
   <a href="#faq">FAQ</a> ·
-  <a href="macos/README.md">Mac menu bar</a>
+  <a href="macos/README.md">Mac app</a>
 </p>
 
 ![InkFinch board: sessions sorted into waiting, running, and idle on the left; the selected task's phase, elapsed time, and tool-call progress on the right](doc/board-example-en.png)
@@ -107,14 +107,14 @@ Matching uses session identity and process information, not titles or window ord
 
 ### Local only
 
-The phone and Mac connect directly; no cloud relay, Google Mobile Services, or always-on USB. InkFinch only reads local session records; it never types into a terminal or changes other tools' configuration.
+The phone and Mac connect directly; no cloud relay, Google Mobile Services, or always-on USB. Reading the board does not modify sessions. [Host integration management](macos/README.md#宿主接入与更新保护) runs on the Mac only; installing or repairing a host integration requires an explicit local action. Replies use the host’s API, not simulated keystrokes.
 
 ## Supported tools
 
 | Tool | Board and alerts | Mac notification click |
 | --- | --- | --- |
 | **Claude Code CLI** | Current session, replies, tool calls, and subtasks; recognizes choices and permission prompts | Configure the [Claude Hook](macos/README.md#claude-code-cli本地-vs-code) and [VS Code extension](tools/vscode/README.md) to focus the local integrated terminal |
-| **Codex desktop** | Local user sessions from the last 30 minutes, excluding subtasks and archived threads; reads turn state, replies, and recognizable structured questions | Opens the original conversation via `codex://`; no plugin needed |
+| **Codex desktop** | Local user sessions currently running or waiting (`status.type = active`), plus sessions with a real turn in the last 30 minutes; loaded-but-idle threads, archived threads, and subtasks are excluded | Opens the original conversation via `codex://`; no plugin needed |
 | **DeepSeek Harness (DSH)** | Sessions with actual turn activity in the last 10 minutes; recognizes questions and approvals. Opening, resuming, or renaming alone doesn't restart the timer | Install the [DSH plugin](tools/dsh/README.md); locates by session ID, not title |
 | **pi CLI** | The [pi extension](tools/README.md#pi-cli) reports turn state, tool progress, replies, and waiting-for-input alerts | pi extension + VS Code extension return to the original terminal |
 | **Antigravity CLI (`agy`)** | Read-only view of the local session bound to the current terminal; shows progress, the final reply, and confirmed failures | VS Code extension, or the system Terminal matched by TTY; may require Automation permission the first time. No AGY plugin needed |
@@ -135,9 +135,13 @@ InkFinch ships purpose-built plugins and hooks for several tools to cover state 
 
 All plugins live under [`tools/`](tools/README.md) in this repo; see the [plugin docs](tools/README.md) for install, version, and uninstall details. If you only use the phone board with Claude Code, Codex desktop, DSH, or AGY, you don't need any plugin. Codex desktop uses `codex://`; `agy` in the system Terminal is matched by TTY. **pi is the exception: without the extension it can only see the process, not real turn state.**
 
+## Voice replies
+
+Pair the phone and Mac once. The board, notifications, transcription and replies share one HTTPS service. Dictate, edit and confirm a follow-up in Claude Code, pi, DeepSeek Harness or Codex desktop. DSH needs the 0.2.0 plugin. Codex desktop needs to share its local App Server with InkFinch. Speech recognition uses Qwen3-ASR on Apple Silicon by default. DeepSeek cloud recognition requires a separate opt-in and sends the recording to DeepSeek for paid transcription. [Mac setup](macos/README.md#语音回复) · [Android setup](android/README.md#语音回复)
+
 ## Quick start
 
-**You need**: macOS 13+ and an Android 10+ phone or e-ink device on the same trusted LAN. Apple Silicon can use the menu bar app directly; Intel Macs build from source. No USB is needed for daily use.
+**You need**: macOS 13+ and an Android 10+ phone or e-ink device on the same trusted LAN. Apple Silicon can use the Mac app directly; Intel Macs build from source. No USB is needed for daily use.
 
 **Just want the phone board first**: do steps 1 and 2; step 3 is optional Mac notifications and plugins.
 
@@ -145,12 +149,12 @@ All plugins live under [`tools/`](tools/README.md) in this repo; see the [plugin
 
 This is a one-time setup. The background service reads local AI tool session records, serves the phone board, and handles pairing.
 
-**Option A: menu bar app (recommended, Apple Silicon + macOS 13+)**
+**Option A: Mac app (recommended, Apple Silicon + macOS 13+)**
 
-1. Download [InkFinch-macOS-arm64.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/InkFinch-macOS-arm64.zip), then unzip it.
+1. Download `InkFinch-macOS-arm64.zip` from [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.8.3) and unzip it, or run `bash scripts/build-mac-app.sh` in the project root to build `build/macos/InkFinch.app`.
 2. Put `InkFinch.app` in `~/Applications/`. The paths below assume this location; `/Applications/` also works, but adjust paths accordingly.
 3. Open `InkFinch.app`. If macOS says it can't verify the developer, follow the [FAQ](#faq); don't disable system security checks.
-4. Click the bird icon in the menu bar →「安装后台服务」(Install background service). The first install creates a Python environment and needs network access; it usually takes a few minutes.
+4. Open 「维护」 (Maintenance) in the main window and install the background service. The first install creates a Python environment and needs network access; it usually takes a few minutes.
 5. If it reports that Python 3.12 is missing, run this first:
 
     ```bash
@@ -158,11 +162,11 @@ This is a one-time setup. The background service reads local AI tool session rec
     uv python install 3.12
     ```
 
-When it finishes, `curl -fsS http://127.0.0.1:8099/healthz` returning `ok` means the service is running. If the connection fails, click the bird icon →「打开控制台」(Open console) to check the logs.
+When it finishes, `curl -fsS http://127.0.0.1:8099/healthz` returning `ok` means the service is running. If the service is offline, open 「维护」 in the Mac app to check status or start it again.
 
-**Option B: background service only (Intel Mac or no menu bar app)**
+**Option B: background service only (Intel Mac or no Mac app)**
 
-1. Download and unzip the [v0.5.1 source](https://github.com/maliaosaide/InkFinch/archive/refs/tags/v0.5.1.zip).
+1. Use the same source revision as the Android app.
 2. In the project root, run:
 
     ```bash
@@ -171,7 +175,7 @@ When it finishes, `curl -fsS http://127.0.0.1:8099/healthz` returning `ok` means
 
 The service is installed under `~/.local/share/inkfinch/`, managed by a user-level `launchd` job that starts at login. The installer prefers `~/.local/bin/python3.12`; if it's missing, install it with `brew install uv && uv python install 3.12` as above.
 
-Both options use the same background service; you don't need to install both. **Option B does not include the menu bar app, so it has no Mac desktop notifications; use Option A if you want notifications.** Reading DSH local records also needs `zstd`, and viewing tmux panes needs `tmux`; install them as needed:
+Both options use the same background service; you don't need to install both. **Option B does not include the Mac app, so it has no Mac desktop notifications; use Option A if you want notifications.** Reading DSH local records also needs `zstd`, and viewing tmux panes needs `tmux`; install them as needed:
 
 ```bash
 brew install zstd   # DSH local records
@@ -180,27 +184,27 @@ brew install tmux   # tmux panes
 
 ### 2. Install the Android app and pair
 
-1. On the device, download [InkFinch-debug.apk](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/InkFinch-debug.apk).
-2. Open the APK from a file manager to install it. Android may ask to "allow apps from this source"; allow it for this install. This is a debug-signed build.
-3. In the Mac menu bar, choose「配对手机」→「开启配对」(Pair phone → Start pairing); a six-digit pairing code appears. If you installed only the background service, run this in a Mac terminal:
+1. Download the release-signed `InkFinch-0.8.3.apk` from [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.8.3), or run `bash scripts/build-apk.sh` locally and copy `android/app/build/outputs/apk/InkFinch.apk` to the phone. Building it yourself requires a local release signing configuration described in the [Android docs](android/README.md#从源码构建).
+2. Open the APK from a file manager to install it. Android may ask to "allow apps from this source"; allow it for this install. Release builds use the project's formal signing key; if an older test-signed build is installed, uninstall it once before installing this client.
+3. Start pairing under 「手机与设备」 (Phones and Devices) in the Mac app to display the Mac address, certificate fingerprint and six-digit code. With just the background service, run the following commands on the Mac.
 
     ```bash
     cd ~/.local/share/inkfinch
     ./venv/bin/python -m app.main --pair
     ```
 
-4. Open InkFinch on the device, tap「扫描局域网」(Scan LAN), verify the Mac address, enter the six-digit code, and tap「配对」(Pair). The code is valid for 5 minutes.
+4. Tap「扫描局域网」(Scan LAN), then「连接」(Connect). Compare the fingerprints on both devices. If they match, enter the six-digit code and tap「配对」(Pair). The single-use code expires after five minutes.
 5. Allow notifications when the board opens. If there are running sessions, entries will start appearing in the left column.
 
-If the phone can't find the Mac, first confirm both devices are on the same Wi-Fi (guest networks and routers with AP isolation may not work), then enter `http://<Mac LAN IP>:8099` manually on the device. The board uses TCP `8099`, and UDP `9999` is used for discovery; the Mac firewall must allow both ports.
+Enter the Mac’s LAN IP if discovery fails. Both devices need to be on the same LAN with TCP `8100` allowed. Discovery uses UDP `9999`.
 
 ### 3. Install optional plugins and enable desktop notifications
 
-This step requires the menu bar app (Option A); if you only installed the background service, there are no Mac notifications and you can skip it. Plugins are not required for the board: if you only use the phone board with Claude Code, Codex desktop, DSH, or AGY, you can skip them. See the [plugin docs](tools/README.md) for full details.
+This step requires the Mac app (Option A); if you only installed the background service, there are no Mac notifications and you can skip it. Plugins are not required for the board: if you only use the phone board with Claude Code, Codex desktop, DSH, or AGY, you can skip them. See the [plugin docs](tools/README.md) for full details.
 
 #### 3.1 VS Code extension (return to the terminal for Claude Code / pi / agy)
 
-1. Download [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/inkfinch.terminal-focus-0.0.1.vsix).
+1. Download [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.8.3/inkfinch.terminal-focus-0.0.1.vsix).
 2. Open VS Code, go to the Extensions view, click the `...` menu → "Install from VSIX...", and choose the downloaded file.
 3. The extension requires VS Code `^1.150.0`; upgrade VS Code if yours is older. The first jump may ask you to confirm opening the link; allow it.
 
@@ -258,7 +262,7 @@ If `InkFinch.app` isn't in `~/Applications/`, change the path in the command. Op
 
 #### 3.3 pi extension (turn state / replies / waiting alerts)
 
-1. Download [inkfinch.ts](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/inkfinch.ts), or use `tools/pi/inkfinch.ts` from the repo.
+1. Use `tools/pi/inkfinch.ts` from this checkout.
 2. Put the file in pi's extension directory (the example assumes it's in `~/Downloads`):
 
     ```bash
@@ -273,7 +277,7 @@ If `InkFinch.app` isn't in `~/Applications/`, change the path in the command. Op
 
 Requires Node.js.
 
-1. Download [dsh-inkfinch-0.1.0.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/dsh-inkfinch-0.1.0.zip).
+1. Use `dsh-inkfinch/` from the matching plugin bundle or `tools/dsh/` from this checkout.
 2. Start DeepSeek Harness once, then quit it completely with `⌘Q`.
 3. Unzip it, enter the directory, and install:
 
@@ -286,25 +290,25 @@ Requires Node.js.
 
 #### 3.5 Enable macOS notifications
 
-After installing the plugins you need, click the bird icon →「通知设置」(Notification settings) and allow InkFinch notifications in System Settings. Completion, failure, and waiting alerts will then appear on the Mac.
+After installing the plugins you need, go to 「设置」 (Settings) in InkFinch and allow InkFinch notifications in System Settings. Completion, failure, and waiting alerts will then appear on the Mac.
 
 **Final check**: `curl -fsS http://127.0.0.1:8099/healthz` returns `ok`; the phone board shows local sessions; if you installed notification plugins, finishing a task should produce a Mac notification that returns to the original session when clicked.
 
-Quitting the menu bar app stops Mac notifications only; **stopping the background service** takes the device offline.
+Closing the window hides the Dock icon and keeps the menu bar icon. Choose **Settings…** from the menu bar to reopen the window on its settings page. Closing the window keeps desktop notifications running. Quitting the Mac app stops Mac notifications only; **stopping the background service** takes the device offline.
 
 ## Important notes
 
 These affect how timely alerts are and what the board can show; check them before use:
 
-- **Polling cadence**: the phone checks every 20 seconds by default; set it to 5–120 seconds in Settings. 5 seconds is more timely but uses more battery. After a reboot, open InkFinch once to resume monitoring.
+- **Polling cadence**: the phone checks every 20 seconds by default; set it to 5–120 seconds in the Mac board settings. 5 seconds is more timely but uses more battery. After a reboot, open InkFinch once to resume monitoring.
 - **No backfill**: a request resolved between two polls is not re-alerted; the first poll doesn't backfill historical completions. When a session runs multiple turns, only the latest turn is tracked.
 - **Visible on the lock screen**: phone and Mac notifications may appear on the lock screen. The board can show project paths, code, replies, and some terminal output.
-- **Trusted LAN only**: HTTP is plaintext by default. Don't expose it to the public internet, and don't share pairing codes or links containing access credentials.
+- **LAN security** — The phone pins the Mac certificate verified during pairing. Verify and pair again if it changes. The Mac console only listens on `127.0.0.1:8099`.
 
 ## FAQ
 
 **Can't find the Mac from the phone?**<br>
-Confirm both devices are on the same LAN, then enter `http://<Mac LAN IP>:8099` manually. Check that the Mac firewall allows TCP `8099`; discovery uses UDP `9999`.
+Enter the Mac’s LAN IP if discovery fails. Both devices need to be on the same LAN with TCP `8100` allowed. Discovery uses UDP `9999`.
 
 **Why don't Codex CLI and pi without the extension show completion alerts?**<br>
 In those cases InkFinch can only see the process and a readable tmux pane; "running" doesn't mean a reply is being generated. Install the matching [plugin](tools/README.md) if you need reliable turn state, replies, and waiting alerts.
@@ -313,19 +317,19 @@ In those cases InkFinch can only see the process and a readable tmux pane; "runn
 The release only ships an Apple Silicon build signed with a local temporary certificate, not notarized. Build from source instead; don't disable system security checks.
 
 **Will InkFinch send messages or approve actions for me?**<br>
-No. Choices, confirmations, and input all happen in the original session; InkFinch only observes and never types into a terminal.
+The phone submits a reply only after you review the draft and tap Send. Approve actions in the original tool.
 
 ## Development
 
 Build, install, and test commands live in the per-component docs; this is an index. Some linked docs are currently in Chinese.
 
 - [Android client](android/README.md): build the APK, install, notifications, and volume-key tests.
-- [Mac app](macos/README.md): menu bar app build, background service, notification focus, and limitations.
+- [Mac app](macos/README.md): Mac app build, background service, notification focus, and limitations.
 - [Plugin overview](tools/README.md): choosing and installing the VS Code, pi, and DSH integrations.
 - [VS Code extension](tools/vscode/README.md): terminal-focus protocol, install, and uninstall.
 - [DSH desktop plugin](tools/dsh/README.md): install, backup, and uninstall.
 - [pi extension](tools/README.md#pi-cli): file location, `/reload`, and compatibility.
-- [Release assets and SHA-256 checksums](https://github.com/maliaosaide/InkFinch/releases/tag/v0.5.1): APK, macOS app, and plugins.
+- [Release assets and SHA-256 checksums](https://github.com/maliaosaide/InkFinch/releases/tag/v0.8.3): APK, macOS app, and plugins.
 
 ## Friendly links
 

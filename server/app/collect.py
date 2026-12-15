@@ -439,7 +439,9 @@ def _legacy_transcript(agent):
     return match
 
 
-def scan():
+def scan(conversation_key=None, *, codex_targets=None, codex_active=(), on_codex_busy=None):
+    """采集全部会话。调用方提供 conversation_key(tool, sessionId) 时，为有真实会话 ID 的行附上 conversationKey。
+    codex_active 是 Codex 宿主确认运行时 status.type=active 的线程 ID，只用来保留仍在进行的主会话。"""
     now = time.time()
     rows = []
     pmap, detached = _pane_map()
@@ -488,6 +490,8 @@ def scan():
                 entry['previousReply'] = previous
                 entry['pending'] = pending
                 entry['subs'] = _subagents(f)
+        if agent.session_id:
+            _bind(entry, conversation_key, 'claude', agent.session_id)
         if agent.status in ("busy", "idle"):
             entry["state"] = "running" if agent.status == "busy" else "idle"
         if tty in pmap:
@@ -516,9 +520,11 @@ def scan():
             record = pi_record(HOME, agent.pid, agent.started)
             if record:
                 entry.update(pi_fields(HOME, record, SNIPPET, DETAIL_MAX))
+                _bind(entry, conversation_key, 'pi', record['sessionId'])
         rows.append(entry)
 
-    rows.extend(desktop_rows(HOME, int(now - LIVE_WINDOW / 1000), SNIPPET, DETAIL_MAX))
+    rows.extend(desktop_rows(HOME, int(now - LIVE_WINDOW / 1000), SNIPPET, DETAIL_MAX,
+                             conversation_key, codex_targets, codex_active, on_codex_busy))
 
     dsh_cutoff = now - DSH_WINDOW_SECONDS
     for root in sorted(HOME.glob(".dsh*/sessions")):
@@ -533,11 +539,18 @@ def scan():
                 state, ts, title, snippet, cwd, err, turn_id, finished_at, extra = _cached(str(f), st, parse_dsh, f)
                 if not ts or ts < dsh_cutoff * 1000:
                     continue
-                rows.append({"id": "dsh:" + sha256(os.fsencode(sdir)).hexdigest()[:16],
-                             "kind": "DSH", "tty": "", "cwd": cwd, "title": title or "(未命名)",
-                             "state": state, "pending": [], "subs": [], "err": err,
-                             "snippet": snippet, "detail": snippet, "detailFmt": "md",
-                             "since": ts, "turnId": turn_id, "finishedAt": finished_at, **extra})
+                entry = {"id": "dsh:" + sha256(os.fsencode(sdir)).hexdigest()[:16],
+                         "kind": "DSH", "tty": "", "cwd": cwd, "title": title or "(未命名)",
+                         "state": state, "pending": [], "subs": [], "err": err,
+                         "snippet": snippet, "detail": snippet, "detailFmt": "md",
+                         "since": ts, "turnId": turn_id, "finishedAt": finished_at, **extra}
+                _bind(entry, conversation_key, 'dsh', sdir.name)
+                rows.append(entry)
 
     rows.sort(key=lambda r: ({'waiting': 0, 'running': 1}.get(r['state'], 2), -(r.get('since') or 0)))
     return rows
+
+
+def _bind(entry, conversation_key, tool, session_id):
+    if conversation_key and isinstance(session_id, str) and session_id:
+        entry['conversationKey'] = conversation_key(tool, session_id)

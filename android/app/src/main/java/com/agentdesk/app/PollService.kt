@@ -11,7 +11,6 @@ import android.media.RingtoneManager
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
-import org.json.JSONObject
 
 class PollService : Service() {
 
@@ -107,13 +106,11 @@ class PollService : Service() {
         }
     }
 
-    // 返回下一轮该等多久：间隔由服务端 /api.json 的 pollSec 决定，设置页可改。
+    // 返回下一轮该等多久：间隔由服务端看板响应里的 pollSec 决定，设置页可改。
     private fun pollOnce(): Long? {
-        val server = Prefs.server(this)
-        val token = Prefs.token(this)
-        if (server.isEmpty() || token.isEmpty()) return null
-        val body = Net.get("${server.trimEnd('/')}/api.json?token=$token") ?: return null
-        val json = JSONObject(body)
+        val api = Net.client(this) ?: return null
+        val json = api.board() ?: return null
+        if (!running || api !== Net.client(this)) return null
         val rows = json.optJSONArray("rows") ?: return null
         val nextMs = json.optInt("pollSec", DEFAULT_POLL_SEC).coerceIn(5, 120) * 1000L
         Log.d("InkFinch", "poll: ${rows.length()} rows, next in ${nextMs / 1000}s")

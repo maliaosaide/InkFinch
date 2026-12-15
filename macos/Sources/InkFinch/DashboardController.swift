@@ -1,26 +1,30 @@
 import AppKit
+import NotificationCore
 import ServiceManagement
 import UserNotifications
 
 @MainActor
 final class DashboardController {
-    private struct Snapshot: Decodable {
+    private struct Summary: Decodable {
         let service: ServiceState
         let counts: [String: Int]?
         let phoneAge: Int?
-        let port: Int?
         let note: String?
     }
 
     private var model = MenuModel()
-    private let window = ServerWindow()
+    private let voice = VoiceSettings()
     private var refreshing = false
-    private var revision = 0
+    private var changing = false
     private lazy var menu = DashboardMenu(refresh: { [weak self] in self?.refresh() },
-                                          perform: { [weak self] in self?.perform($0) })
+                                         navigate: { [weak self] in self?.window.show($0) })
+    private lazy var window = ServerWindow(handle: { [weak self] command in
+        guard let self else { throw ConsoleFailure(message: "窗口已关闭") }
+        return try await self.perform(command)
+    }, closed: { [weak self] in self?.voice.close() })
 
     func reopen() {
-        menu.show()
+        window.show()
     }
 
     func showNote(_ note: String?) {
@@ -28,94 +32,76 @@ final class DashboardController {
         menu.update(model)
     }
 
+    // 只在启动和展开菜单时取轻量摘要，主窗口由自身的快照驱动。
     func refresh() {
-        let login = SMAppService.mainApp.status
-        model.login = login == .enabled
-        model.approvalRequired = login == .requiresApproval
         menu.update(model)
-        guard !model.busy, !refreshing else { return }
+        guard !refreshing, !changing else { return }
         refreshing = true
-        let request = revision
         Task {
             defer { refreshing = false }
             let permissions = await UNUserNotificationCenter.current().notificationSettings()
             model.notifications = permissions.authorizationStatus == .authorized
-            let result = await service("status")
-            if request == revision { apply(result) }
-        }
-    }
-
-    private func service(_ action: String) async -> Snapshot? {
-        var snapshot: Snapshot?
-        do {
-            try await Worker.run(["--service", action]) { line in
-                snapshot = try? JSONDecoder().decode(Snapshot.self, from: line)
-            }
-        } catch { return nil }
-        return snapshot
-    }
-
-    private func apply(_ result: Snapshot?) {
-        model.service = result?.service ?? .unavailable
-        model.counts = result?.counts
-        model.phoneAge = result?.phoneAge
-        if result == nil { model.note = "无法获取服务状态，请检查 Python 3" }
-        else if let note = result?.note { model.note = note }
-        menu.update(model)
-    }
-
-    private func perform(_ action: MenuAction) {
-        switch action {
-        case .notificationSettings:
-            if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.agentdesk.notify") {
-                NSWorkspace.shared.open(url)
-            }
-        case .quit: NSApp.terminate(nil)
-        case .toggleLogin:
-            if model.approvalRequired { SMAppService.openSystemSettingsLoginItems(); return }
             do {
-                if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
-                else { try SMAppService.mainApp.register() }
-                refresh()
-                if model.approvalRequired { SMAppService.openSystemSettingsLoginItems() }
-            } catch { showNote("登录项未更改，请检查系统设置") }
-        case .board, .console, .pair:
-            Task {
-                guard let result = await service("probe"), result.service == .online, let port = result.port else {
-                    showNote("服务不可用，请检查服务状态")
-                    refresh()
-                    return
+                var summary: Summary?
+                try await Worker.run(["--service", "status"]) { data in
+                    summary = try? JSONDecoder().decode(Summary.self, from: data)
                 }
-                do { try window.show(action, port: port) }
-                catch { showNote("无法读取本机连接配置") }
+                model.service = summary?.service ?? .unavailable
+                model.counts = summary?.counts
+                model.phoneAge = summary?.phoneAge
+                if let note = summary?.note { model.note = note }
+            } catch {
+                model.service = .unavailable
+                model.note = "无法获取服务状态，请检查 Python 3"
             }
-        case .install: control("install", prompt: "安装并启动墨雀服务？", detail: "复用随包安装脚本，创建独立 Python 环境，按需联网安装依赖，并注册当前用户的后台服务。")
-        case .start: control("start")
-        case .restart: control("restart", prompt: "重启墨雀服务？", detail: "手机看板会短暂断开，配对保持不变。")
-        case .stop: control("stop", prompt: "停止墨雀服务？", detail: "看板和手机提醒将离线，Mac 通知继续工作。可从菜单重新启动服务。")
+            menu.update(model)
         }
     }
 
-    private func control(_ action: String, prompt: String? = nil, detail: String = "") {
-        guard !model.busy else { return }
-        if let prompt {
-            let alert = NSAlert()
-            alert.messageText = prompt
-            alert.informativeText = detail
-            alert.addButton(withTitle: "取消")
-            alert.addButton(withTitle: "确认")
-            NSApp.activate(ignoringOtherApps: true)
-            guard alert.runModal() == .alertSecondButtonReturn else { return }
+    private func settings() async -> [String: Bool] {
+        let login = SMAppService.mainApp.status
+        let permission = await UNUserNotificationCenter.current().notificationSettings()
+        return ["login": login == .enabled, "approvalRequired": login == .requiresApproval,
+                "notifications": permission.authorizationStatus == .authorized]
+    }
+
+    private func perform(_ command: ConsoleCommand) async throws -> [String: Any] {
+        if command.changesState {
+            guard !changing else { throw ConsoleFailure(message: "另一项操作尚未完成") }
+            changing = true
         }
-        revision += 1
-        model.busy = true
-        showNote("正在处理服务请求…")
-        Task {
-            let result = await service(action)
-            model.busy = false
-            model.note = nil
-            if result?.service == .stopped { window.close() }
-            apply(result)
+        defer {
+            if command.changesState {
+                changing = false
+                refresh()
+            }
+        }
+        switch command.action {
+        case .notifications:
+            guard let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.agentdesk.notify"),
+                  NSWorkspace.shared.open(url) else { throw ConsoleFailure(message: "无法打开系统通知设置") }
+            return ["ok": true]
+        case .login:
+            let login = SMAppService.mainApp
+            do {
+                if command.value == "true" {
+                    if login.status != .enabled && login.status != .requiresApproval { try login.register() }
+                    if login.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+                } else if login.status == .enabled || login.status == .requiresApproval {
+                    try await login.unregister()
+                }
+            } catch {
+                throw ConsoleFailure(message: "登录项未更改，请检查系统设置里的登录项权限。")
+            }
+            return ["settings": await settings()]
+        case .snapshot:
+            var snapshot = try await voice.perform(command)
+            snapshot["settings"] = await settings()
+            return snapshot
+        case .pair, .cancelPair, .revoke, .provider, .installModel:
+            return try await voice.perform(command)
+        default:
+            return try await Worker.console(command.action.rawValue, value: command.value)
         }
     }
 }

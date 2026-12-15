@@ -4,6 +4,7 @@ import tempfile
 import time
 import unittest
 from contextlib import closing
+from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
@@ -86,6 +87,70 @@ class CodexDesktopTests(unittest.TestCase):
             self.assertEqual((row['state'], row['turnId'], row['detail']), ('idle', busy['turnId'], 'new reply'))
             self.assertEqual(bool(row['err']), status == 'failed')
             self.assertEqual(bool(row['finishedAt']), status != 'interrupted')
+
+    def test_voice_targets_keep_host_ids_out_of_both_board_responses(self):
+        self.setup_databases()
+        self.add_thread('private-desktop-id')
+        self.add_turn('private-desktop-id', 'private-turn-id', 3, 'completed', self.now)
+        targets = []
+        row, = collect.scan(lambda tool, sid: 'opaque-' + tool, codex_targets=targets)
+        self.assertEqual(row['conversationKey'], 'opaque-codex')
+        target, = targets
+        self.assertEqual((target['threadId'], target['desktopTurnId'], target['turnId']),
+                         ('private-desktop-id', 'private-turn-id', row['turnId']))
+        public, = collect.scan()
+        self.assertNotIn('conversationKey', public)
+        for data in (public, row):
+            self.assertNotIn('private-desktop-id', str(data))
+            self.assertNotIn('private-turn-id', str(data))
+
+    def test_only_recent_or_runtime_active_threads_appear_using_index_provenance(self):
+        self.setup_databases()
+        recent, old, busy, race = 'id-recent', 'id-old', 'id-busy', 'id-race'
+        self.add_thread(recent)
+        self.add_thread(old, age=3600)
+        self.item(old, 'one', 2, 'agentMessage', 'old reply')
+        self.add_thread('id-archived', archived=1, age=3600)
+        self.add_thread('id-cli', origin='codex_cli_rs', age=3600)
+        self.add_thread('id-sub', source='subagent', age=3600)
+        self.add_thread(busy, age=3600)
+        self.history.execute("INSERT INTO thread_turns VALUES (?,'live',3,'inProgress',?,NULL)",
+                             (busy, self.now - 3600))
+        self.add_thread(race, age=3600)
+        self.item(race, 'one', 2, 'agentMessage', 'old reply')
+        self.history.execute("UPDATE thread_turns SET status='failed' WHERE thread_id=?", (race,))
+        # 旧的空闲线程即使仍在 loaded 列表里也不该出现；窗口外只有宿主确认 active 的线程才保留。
+        self.assertEqual(len(collect.scan()), 1)
+        self.assertEqual(len(collect.scan(codex_active=())), 1)
+        # 本地索引还没写入新回合时，运行时的 active 也不能把上一轮答案或失败标记带出来。
+        targets = []
+
+        def key(tool, sid):   # 与服务一致：会话键由 ID 派生，不含原 ID。
+            return 'key-' + sha256(sid.encode()).hexdigest()[:8]
+        # old 是空闲的已加载历史线程，不在运行时 active 集合里。
+        active = {busy, race, 'id-archived', 'id-cli', 'id-sub', 'id-missing'}
+        rows = collect.scan(key, codex_targets=targets, codex_active=active)
+        by_id = {r['id']: r for r in rows}
+        self.assertEqual(len(rows), len(by_id))                # 同一线程只出一行
+        shown = {t['threadId']: by_id[t['id']] for t in targets}
+        # 即使混入归档、CLI、子任务和索引外 ID，也仍只显示近期线程与通过来源过滤的 active 线程。
+        self.assertEqual(set(shown), {recent, busy, race})
+        self.assertEqual({tid: r['state'] for tid, r in shown.items()},
+                         {recent: 'idle', busy: 'running', race: 'running'})
+        self.assertEqual((shown[recent]['detail'], shown[recent]['conversationKey']),
+                         ('', key('codex', recent)))
+        self.assertEqual((shown[race]['detail'], shown[race]['snippet'], shown[race]['err'], shown[race]['finishedAt']),
+                         ('', '', '', 0))
+        self.assertEqual({t['threadId']: t['desktopTurnId'] for t in targets},
+                         {recent: 'one', busy: 'live', race: 'one'})
+        # 公开扫描同样过滤，两种行里都没有原始线程 ID。
+        public = collect.scan(codex_active=active)
+        self.assertEqual(len(public), 3)
+        self.assertTrue(all('conversationKey' not in r for r in public))
+        for data in (rows, public):
+            self.assertNotIn('old reply', str(data))
+            for tid in active | {old}:
+                self.assertNotIn(tid, str(data))
 
     def test_active_progress_and_only_the_current_unanswered_question(self):
         self.setup_databases()
@@ -194,7 +259,9 @@ class CodexDesktopTests(unittest.TestCase):
         self.state.execute('BEGIN EXCLUSIVE')
         with self.assertRaises(sqlite3.Error):
             desktop_completions(self.home, 0)
-        self.assertEqual(collect.scan(), [])
+        busy = []
+        self.assertEqual(collect.scan(on_codex_busy=lambda: busy.append(True)), [])
+        self.assertEqual(busy, [True])
         self.state.execute('ROLLBACK')
         self.assertEqual([(c['thread_id'], c['failed']) for c in desktop_completions(self.home, 0)],
                          [('a', False)])

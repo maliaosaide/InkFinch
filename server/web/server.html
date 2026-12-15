@@ -16,22 +16,13 @@
     <h2>状态</h2>
     <div class="kv">版本 <span id="ver">–</span> · PID <span id="pid">–</span> · 已运行 <span id="uptime">–</span></div>
     <div class="kv">launchd：<span id="launchd">–</span></div>
-    <div class="kv">端口 <span id="port">–</span> · token 指纹 <span id="fp" class="mono">–</span> · 手机轮询 <span id="poll">–</span> 秒</div>
+    <div class="kv">本机控制台端口 <span id="port">–</span> · 手机后台轮询 <span id="poll">–</span> 秒</div>
   </div>
 
   <div class="card">
-    <h2>地址</h2>
-    <div class="hint">手机配对页填 http://地址:端口；下面的看板链接带 token，别外发。</div>
-    <div id="addrs"></div>
-  </div>
-
-  <div class="card">
-    <h2 id="pairing">配对</h2>
-    <div class="kv" id="pairState">读取中…</div>
-    <div class="code" id="pairCode"></div>
-    <button class="btn solid" id="pairStart">开启配对</button>
-    <button class="btn" id="pairCancel">关闭配对</button>
-    <div class="hint">开启后在手机 App 的配对页输入六位码，5 分钟内有效。</div>
+    <h2>手机连接</h2>
+    <div id="addrs" class="kv mono"></div>
+    <div class="hint">从菜单栏墨雀选择「配对手机」，在手机上扫描局域网或填写上面的地址。核对证书指纹后输入六位码即可使用看板、通知和语音回复。</div>
   </div>
 
   <div class="card">

@@ -1,0 +1,4 @@
+# 可选：本机语音识别（Qwen3-ASR 1.7B，MLX 8-bit），仅 Apple Silicon。
+# 由 scripts/setup-asr.sh 安装；只用云端 DeepSeek 的机器不需要这一项。
+# 版本与已验证的模型转换一致，升级前先重跑 server/tests/test_asr.py 的真实模型用例。
+mlx-audio==0.6.5

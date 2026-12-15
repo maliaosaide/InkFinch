@@ -1,6 +1,6 @@
 # 墨雀插件
 
-**按需要安装，不必把三个都装上。** 手机看板读取 Claude Code、Codex 桌面版、DSH 和 AGY 的本机记录，不需要插件；`pi` 需要扩展才能报告真实回合状态。Mac 通知的跳转能力则取决于会话所在的应用。
+**按需接入一次，以后随宿主自动加载。** 0.8.0 起优先使用 [Mac 后台的接入检查与安装入口](../macos/README.md#宿主接入与更新保护)，下面保留各工具的独立安装与开发说明。手机看板读取 Claude Code、Codex 桌面版、DSH 和 AGY 的本机记录，`pi` 需要扩展才能报告真实回合状态。语音回复需要 Claude Code、pi 或 DSH 的对应插件。Codex 桌面版通过共享 App Server 接收回复。
 
 | 你想做什么 | 需要安装或配置 |
 | --- | --- |
@@ -10,12 +10,16 @@
 | 点击 Mac 通知回到 DSH 桌面版的原会话 | [DSH 桌面版插件](#dsh-桌面版) |
 | 回到 VS Code 里的 `agy` | 仅需 VS Code 扩展，不需要给 AGY 加插件 |
 | 回到 Codex 桌面版或系统「终端」里的 `agy` | 不需要这些插件，见 [Mac 通知定位](../macos/README.md#通知定位) |
+| 用语音回复 Claude Code 的原会话 | [Claude Code Mod](#claude-code-mod) + 已配对的墨雀服务 |
+| 用语音回复 pi 的原会话 | [pi CLI 扩展](#pi-cli) + 已配对的墨雀服务 |
+| 用语音回复 DSH 的原会话 | [DSH 桌面版插件 0.2.0](#dsh-桌面版) + 已配对的墨雀服务 |
+| 用语音回复 Codex 桌面会话 | [启用本机共享 App Server](../macos/README.md#codex-桌面版语音回复) |
 
 Mac 通知需要运行 [InkFinch.app](../macos/README.md)，安装位置为 `~/Applications/InkFinch.app`。定位只切换到已确认的会话，不向终端发送文字。下面的源码命令都从仓库根目录执行。
 
 ## VS Code
 
-下载 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/inkfinch.terminal-focus-0.0.1.vsix)。在 VS Code 的扩展面板菜单中选择「从 VSIX 安装」，选中下载的文件。扩展声明支持 VS Code `^1.150.0`，只在本地窗口启用；首次跳转可能需要确认打开扩展链接。
+下载 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.8.3/inkfinch.terminal-focus-0.0.1.vsix)。在 VS Code 的扩展面板菜单中选择「从 VSIX 安装」，选中下载的文件。扩展声明支持 VS Code `^1.150.0`，只在本地窗口启用；首次跳转可能需要确认打开扩展链接。
 
 ```bash
 python3 scripts/build-vscode-extension.py
@@ -26,9 +30,11 @@ node --test tools/vscode/test/*.test.js
 
 ## pi CLI
 
-下载 [inkfinch.ts](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/inkfinch.ts)，或使用[仓库里的文件](pi/inkfinch.ts)。将这一个文件放入 `~/.pi/agent/extensions/`，在 pi 中执行 `/reload` 或重启。不要复制测试文件。
+将[扩展文件](pi/inkfinch.ts)安装到 `~/.pi/agent/extensions/inkfinch.ts`。以后直接启动 `pi` 就会自动加载，不需要 `-e`。安装时已经打开的会话可在空闲时执行一次 `/reload`，或等下次启动生效。不要复制测试文件。
 
 适配 pi 1.5.0。扩展登记会话、回复位置、当前工具名和调用次数，阻塞式选择、确认和输入各有独立的请求标识。登记文件不复制聊天正文、选项或工具参数。手机待处理提醒需要服务端 0.6.0、Android 0.5.0 或更新版。
+
+同一个文件还负责接收语音回复。开启语音回复后（存在 `~/.agentdesk/reply/reply.sock`），扩展每秒向本机服务登记一次，会话空闲且输入框为空时领取一条消息，用 `pi.sendUserMessage()` 作为普通用户文字发出，不展开命令、技能和模板。只有宿主的事件证明这段文字确实进入了当前会话，才回报送达；拿不准时回报待核实，不会重发。服务没有运行时，扩展只做登记这一件事。
 
 ```bash
 node --test tools/pi/inkfinch.test.mjs
@@ -36,9 +42,20 @@ node --test tools/pi/inkfinch.test.mjs
 
 测试需要支持直接加载 TypeScript 的 Node.js。
 
+## Claude Code Mod
+
+按[安装说明](claude/README.md#安装)将 Mod 一次性装到 `~/.claude/skills/inkfinch/`，以后直接启动 `claude` 自动加载。适配 Claude Code 2.1.346，只对交互式会话生效。Mod 在会话空闲且输入框为空时领取一条消息，用 `$.prompt.submit({ text, asUser: true })` 作为用户的原话提交；主会话以相同文字开始新一轮后才回报送达。`/clear` 和恢复会话后以新的会话 ID 重新登记，旧草稿不会进入新会话。
+
+```bash
+claude plugin validate tools/claude
+claude plugin test tools/claude
+```
+
+[安装、回执规则与限制](claude/README.md)
+
 ## DSH 桌面版
 
-下载 [dsh-inkfinch-0.1.0.zip](https://github.com/maliaosaide/InkFinch/releases/download/v0.5.1/dsh-inkfinch-0.1.0.zip)。先启动过一次 DeepSeek Harness，再用 `⌘Q` 完全退出。在解压后的 `dsh-inkfinch/` 目录运行 `node install.mjs`，然后打开 DSH。只为桌面版 `desktop` 配置安装，不需要 VS Code 或 pi 插件。
+先启动过一次 DeepSeek Harness，再用 `⌘Q` 完全退出。解压本版 `InkFinch-plugins.zip`，在 `dsh-inkfinch/` 目录运行 `node install.mjs`，然后打开 DSH。只为桌面版 `desktop` 配置安装。旧的 0.1.0 下载包只含通知定位。
 
 使用源码时改在仓库根目录执行：
 

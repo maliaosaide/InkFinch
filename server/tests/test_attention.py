@@ -115,3 +115,8 @@ class AttentionTests(unittest.TestCase):
         self.assertNotIn('progress', cancelled)
         self.assertNotIn('attentionId', cancelled)
         self.assertEqual(cancelled['finishedAt'], 0)
+        self.assertNotIn('conversationKey', cancelled)
+        with patch.object(collect, '_decompress', return_value='\n'.join(map(json.dumps, events))):
+            secure, = collect.scan(lambda tool, sid: f'{tool}/{sid}')
+        self.assertEqual(secure['conversationKey'], 'dsh/session-test')
+        self.assertEqual(secure['turnId'], '0')

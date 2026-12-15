@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from fastapi import HTTPException, Request
+from fastapi import HTTPException
 from app import mac_control as control, main, service
 
 
@@ -58,31 +58,33 @@ class MacControlTests(unittest.TestCase):
                 self.assertEqual(control.manage(action)['service'], end)
                 self.assertEqual(run.call_args.args[0], service.command(action))
 
+    def test_menu_blocks_conflicting_payload_before_running_installer(self):
+        for state in ('blocked', 'unavailable'):
+            with patch.object(control, '_update_status', return_value={'state': state, 'detail': '版本不一致'}), \
+                    patch.object(control, 'snapshot', return_value={'service': 'online'}), \
+                    patch.object(subprocess, 'run') as run:
+                for action in ('status', 'install'):
+                    result = control.manage(action)
+                    self.assertEqual((result['service'], result['updateState'], result['note']),
+                                     ('online', state, '版本不一致'))
+                run.assert_not_called()
+
     def test_web_control_reuses_the_same_commands_but_cannot_install_or_start(self):
-        request = Request({'type': 'http', 'headers': []})
         with patch.object(main, 'load_config', return_value={'token': 'fixture'}), \
                 patch.object(subprocess, 'Popen') as launch:
             for action in ('install', 'start'):
                 with self.assertRaises(HTTPException):
-                    main.api_service(main.ServiceBody(action=action), request, 'fixture')
+                    main.api_service(main.ServiceBody(action=action), 'fixture')
             launch.assert_not_called()
             for action in ('restart', 'stop'):
-                main.api_service(main.ServiceBody(action=action), request, 'fixture')
+                main.api_service(main.ServiceBody(action=action), 'fixture')
                 self.assertEqual(launch.call_args.args[0][4:], service.command(action))
 
-    def test_only_authenticated_android_reads_refresh_last_seen(self):
-        def request(ua):
-            return Request({'type': 'http', 'headers': [(b'user-agent', ua.encode())]})
-        def read(ua, token='fixture'):
-            return json.loads(main.api_rows(request(ua), token).body)['phoneAge']
-        with patch.object(main, 'load_config', return_value={'token': 'fixture'}), \
-                patch.object(main, 'scan', return_value=[]), patch.object(main, '_last_phone', None), \
-                patch.object(main.time, 'monotonic', return_value=100) as clock:
-            self.assertIsNone(read('InkFinch Desktop'))
-            with self.assertRaises(HTTPException):
-                read('AgentDeskApp/0.4', 'bad')
-            self.assertIsNone(read('Browser'))
-            self.assertEqual(read('Mozilla AgentDeskApp/0.4'), 0)
-            clock.return_value = 127
-            self.assertEqual(read('InkFinch Desktop'), 27)
-            self.assertEqual(read('Dalvik/2.1.0 (Linux; U; Android 16)'), 0)
+    def test_dashboard_is_local_only_and_no_longer_serves_phone_pairing(self):
+        paths = {getattr(route, 'path', None) for route in main.app.routes}
+        self.assertIn('/api/board', paths)
+        self.assertFalse({'/pair', '/api/pair', '/api.json', '/v1/pair'} & paths)
+        with patch.object(main, 'load_config', return_value={'port': 8099}), \
+                patch('sys.argv', ['main']), patch.object(main.uvicorn, 'run') as run:
+            main.main()
+        self.assertEqual(run.call_args.kwargs['host'], '127.0.0.1')

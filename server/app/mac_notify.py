@@ -120,6 +120,17 @@ def main():
             emit(manage(args[1]))
         except (ValueError, OSError, subprocess.SubprocessError):
             emit({'service': 'unavailable', 'note': '服务操作失败，请检查安装及登录项权限'})
+    elif args[:1] == ['--manage-voice'] and len(args) <= 3:
+        # 只转发给正在运行的后台，菜单不再另起一个设备管理器或安装脚本。
+        from app.mac_control import voice_request
+        try:
+            emit(voice_request(*args[1:]))
+        except (KeyError, ValueError, OSError, subprocess.SubprocessError):
+            raise SystemExit('本机语音管理请求失败') from None
+    elif args[:1] == ['--console']:
+        # 管理窗口的单次请求：成败都只写一份 JSON，动作名由 Swift 校验后才传到这里。
+        from app.console import run
+        return run(args[1:])
     elif args in (['--claude-hook'], ['--pi-hook'], ['--dsh-hook']):
         # 不阻塞 CLI，未运行墨雀时也不把事件落到磁盘。
         decode = {'--claude-hook': claude_event, '--pi-hook': pi_event, '--dsh-hook': dsh_event}[args[0]]

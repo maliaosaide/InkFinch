@@ -1,41 +1,21 @@
 package com.agentdesk.app
 
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
+import android.content.Context
 
+/** 前台看板、后台通知、语音识别与回复共用同一份设备会话。 */
 object Net {
-    fun get(url: String, timeoutMs: Int = 8000): String? = try {
-        val c = URL(url).openConnection() as HttpURLConnection
-        c.connectTimeout = timeoutMs
-        c.readTimeout = timeoutMs
-        c.requestMethod = "GET"
-        if (c.responseCode == 200) c.inputStream.bufferedReader().readText() else null
-    } catch (e: Exception) {
-        null
+    private var current: SecureApi? = null
+
+    @Synchronized
+    fun client(ctx: Context): SecureApi? {
+        current?.let { return it }
+        if (!Prefs.paired(ctx)) return null
+        return SecureApi(Prefs.host(ctx), requireNotNull(Prefs.cert(ctx)), Prefs.deviceId(ctx), DeviceKey::sign)
+            .also { current = it }
     }
 
-    fun postJson(url: String, body: String, timeoutMs: Int = 8000): String? = try {
-        val c = URL(url).openConnection() as HttpURLConnection
-        c.connectTimeout = timeoutMs
-        c.readTimeout = timeoutMs
-        c.requestMethod = "POST"
-        c.doOutput = true
-        c.setRequestProperty("Content-Type", "application/json")
-        c.outputStream.use { it.write(body.toByteArray()) }
-        if (c.responseCode == 200) c.inputStream.bufferedReader().readText() else null
-    } catch (e: Exception) {
-        null
-    }
-
-    fun pair(server: String, code: String): String? {
-        val body = JSONObject().put("code", code).toString()
-        val resp = postJson("${server.trimEnd('/')}/pair", body) ?: return null
-        return try {
-            val j = JSONObject(resp)
-            if (j.optBoolean("ok")) j.optString("token").ifEmpty { null } else null
-        } catch (e: Exception) {
-            null
-        }
+    @Synchronized
+    fun reset() {
+        current = null
     }
 }

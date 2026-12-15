@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; font-src 'self' file:; connect-src 'none'; frame-src 'self' file:; child-src 'self' file:; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light">
+<title>墨雀 · 服务管理</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M8 9h8M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-integrations" viewBox="0 0 24 24"><path d="M9 2.5v5M15 2.5v5M7 7.5h10v3.5a5 5 0 0 1-10 0zM12 16v5.5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 0 0-5.9 5.9L3.5 17.5l3 3 5.3-5.3a4.5 45 0 0 0 5.9-5.9l-2.9 2.9-2.9-.5-.5-2.9z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 9.5v4.5M12 17h.01"/></symbol>
+  <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M4 20h16"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-hard-drive" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 14h18M7 17h.01M11 17h.01"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5 20 12 7 19.5z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 20 6v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M8 10l2.5 2L8 14M12.5 14H16"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 4 14 2.5-7h5"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="10.5" rx="2"/><path d="M2.5 19h19"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10.5a3.5 3.5 0 0 0 .6-6.9A5.5 5.5 0 0 0 7.4 9.4 4.6 4.6 0 0 0 7 18.5z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></symbol>
+</svg>
+
+<a class="skip-link" href="#main">跳到主要内容</a>
+
+<div class="app" id="app-shell">
+  <aside class="sidebar" aria-label="墨雀服务管理">
+    <div class="brand">
+      <span class="finch-mark" aria-hidden="true">
+        <svg viewBox="18 18 72 72" width="34" height="34" focusable="false">
+          <circle cx="54" cy="54" r="36" class="finch-disc"/>
+          <path class="finch-bird" fill-rule="evenodd" d="M79.76 49.94 C77.24 51.34 74.16 52.46 71.64 53.3 C70.24 54.42 68.56 55.54 67.16 57.22 C65.2 59.74 63.8 63.38 62.4 65.62 C59.32 69.26 54.56 70.94 48.68 70.66 C44.48 70.66 41.12 68.7 39.16 65.62 C36.64 68.98 32.72 72.06 28.24 74.3 C33.84 68.42 38.88 61.7 41.4 56.1 C41.68 54.98 42.52 53.3 43.36 51.06 C44.76 45.46 47.84 40.42 52.32 37.34 C55.96 34.82 60.72 33.7 64.92 35.38 C68.84 37.06 71.08 40.7 71.36 43.78 C74.16 45.46 77.24 47.7 79.76 49.94 Z M65.48 47.42 A2.66 2.66 0 1 0 65.48 42.1 A2.66 2.66 0 1 0 65.48 47.42 Z"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <span class="brand-name">墨雀</span>
+        <span class="brand-sub">服务管理</span>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="主导航">
+      <a class="nav-item" href="#overview" data-route="overview">
+        <svg class="icon" aria-hidden="true"><use href="#i-overview"></use></svg>
+        <span class="nav-label">概览</span>
+        <span class="nav-flag" id="nav-flag-overview" hidden></span>
+      </a>
+      <a class="nav-item" href="#board" data-route="board">
+        <svg class="icon" aria-hidden="true"><use href="#i-board"></use></svg>
+        <span class="nav-label">看板</span>
+        <span class="nav-flag" id="nav-flag-board" hidden></span>
+      </a>
+      <a class="nav-item" href="#integrations" data-route="integrations">
+        <svg class="icon" aria-hidden="true"><use href="#i-integrations"></use></svg>
+        <span class="nav-label">集成</span>
+        <span class="nav-flag" id="nav-flag-integrations" hidden></span>
+      </a>
+      <a class="nav-item" href="#phone" data-route="phone">
+        <svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg>
+        <span class="nav-label">手机与设备</span>
+        <span class="nav-flag" id="nav-flag-phone" hidden></span>
+      </a>
+      <a class="nav-item" href="#voice" data-route="voice">
+        <svg class="icon" aria-hidden="true"><use href="#i-mic"></use></svg>
+        <span class="nav-label">语音识别</span>
+        <span class="nav-flag" id="nav-flag-voice" hidden></span>
+      </a>
+      <a class="nav-item" href="#maintenance" data-route="maintenance">
+        <svg class="icon" aria-hidden="true"><use href="#i-wrench"></use></svg>
+        <span class="nav-label">维护</span>
+        <span class="nav-flag" id="nav-flag-maintenance" hidden></span>
+      </a>
+      <a class="nav-item" href="#settings" data-route="settings">
+        <svg class="icon" aria-hidden="true"><use href="#i-sliders"></use></svg>
+        <span class="nav-label">设置</span>
+        <span class="nav-flag" id="nav-flag-settings" hidden></span>
+      </a>
+    </nav>
+
+    <div class="side-foot">
+      <div class="side-status" id="side-status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <div class="side-status-text"><span class="side-status-label">正在读取服务状态…</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-scroll" id="main" tabindex="0" aria-label="服务管理内容">
+    <div class="global-banner" id="global-banner" hidden></div>
+    <div id="view" class="view"></div>
+    <section id="board-stage" class="board-stage" hidden aria-label="会话看板" tabindex="-1">
+      <h1 class="sr-only">会话看板</h1>
+      <iframe id="board-frame" sandbox="allow-scripts" src="board/index.html" title="会话看板"></iframe>
+    </section>
+  </main>
+</div>
+
+<div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="modal-root"></div>
+
+<script src="bridge.js"></script>
+<script src="ui.js"></script>
+<script src="views.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

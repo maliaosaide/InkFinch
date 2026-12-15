@@ -1,5 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">InkFinch</string>
-    <string name="channel_agents">Agent 状态</string>
+    <string name="back">Back</string>
+    <string name="done">Done</string>
+
+    <!-- Device pairing -->
+    <string name="pair_title">Connect to Mac</string>
+    <string name="pair_intro">Choose Pair Phone in the InkFinch menu on your Mac. Pair once for the board, notifications and voice replies.</string>
+    <string name="pair_connect">Connect</string>
+    <string name="pair_host_hint">Mac address, for example 192.168.1.8</string>
+    <string name="pair_scan">Scan the local network</string>
+    <string name="pair_scanning">Searching…</string>
+    <string name="pair_found">Found: %1$s</string>
+    <string name="pair_not_found">Not found. Enter the Mac address manually.</string>
+    <string name="pair_fingerprint_label">Certificate fingerprint</string>
+    <string name="pair_connecting">Connecting to the Mac…</string>
+    <string name="pair_verify">Confirm that this fingerprint matches the one shown on the Mac</string>
+    <string name="pair_code_hint">Six-digit pairing code</string>
+    <string name="pair_code_invalid">Enter six digits</string>
+    <string name="pair_submit">Pair</string>
+    <string name="pair_pairing">Pairing…</string>
+    <string name="pair_failed">Pairing failed: %1$s</string>
+    <string name="pair_connect_failed">%1$s</string>
+    <string name="pair_no_host">Enter the Mac address</string>
+    <string name="pair_recheck">The address changed. Connect again and check the fingerprint before pairing.</string>
+
+    <!-- Native settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_mac">Paired Mac  %1$s</string>
+    <string name="settings_change">Change address or pair again</string>
+    <string name="settings_disconnect">Unpair</string>
+    <string name="settings_disconnect_prompt">Unpairing disconnects the board, notifications and voice replies and clears pending drafts.</string>
+    <string name="settings_cloud_consent">Allow DeepSeek to transcribe recordings in the cloud (optional)</string>
+    <string name="settings_cloud_title">Cloud transcription</string>
+    <string name="settings_cloud_consent_hint">Your Mac transcribes audio locally by default. Cloud processing requires your consent and DeepSeek selected on your Mac. Charges apply by duration.</string>
+
+    <!-- Board -->
+    <string name="board_offline">Offline · reconnecting</string>
+    <string name="board_reconnect">Pair again</string>
+    <string name="board_retry">Retry</string>
+    <string name="board_connect_failed">Cannot reach the server</string>
+    <string name="webview_too_old">Update Android System WebView, then reopen InkFinch.</string>
+
+    <!-- Microphone permission and cloud transcription -->
+    <string name="mic_denied">Recording needs microphone access</string>
+    <string name="cloud_consent_title">Send recordings to DeepSeek for cloud transcription?</string>
+    <string name="cloud_consent_body">The paired Mac currently uses DeepSeek for recognition. Recordings are forwarded by the Mac to the DeepSeek cloud recognition service. The result is only a draft, and you confirm before anything is sent. You will not be asked again, and you can turn this off in Settings.</string>
+    <string name="cloud_consent_agree">Agree</string>
+    <string name="cloud_consent_decline">Not now</string>
+    <string name="cloud_consent_declined">Recording needs your agreement to cloud transcription</string>
 </resources>

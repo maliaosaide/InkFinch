@@ -9,10 +9,12 @@ private struct Status: Decodable {
     let status: String
 }
 
+@MainActor
 final class Notifier: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     private let center = UNUserNotificationCenter.current()
     @MainActor private lazy var dashboard = DashboardController()
     private var worker: Process?
+    private var priorPID: pid_t?
     @MainActor private lazy var dshAttempts = DshAttempts()
 
     func applicationWillFinishLaunching(_ notification: Notification) {
@@ -20,8 +22,37 @@ final class Notifier: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // 服务管理不依赖通知权限；未授权时看板和配对照常可用。
+        // 手动打开先显示本机窗口，不等待通知权限、后台端口或首次安装。
         dashboard.refresh()
+        let login = NSAppleEventManager.shared().currentAppleEvent?
+            .paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == keyAELaunchedAsLogInItem
+        if !login && !CommandLine.arguments.contains("--test-latest") { dashboard.reopen() }
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(previousExited(_:)),
+            name: NSWorkspace.didTerminateApplicationNotification, object: nil)
+        startNotifications()
+    }
+
+    @objc private func previousExited(_ notification: Notification) {
+        guard let priorPID, let other = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+              other.processIdentifier == priorPID else { return }
+        startNotifications()
+    }
+
+    private func startNotifications() {
+        // 由最早的实例监听。只保存进程号，不给短暂的 NSRunningApplication 包装对象挂观察器。
+        let exited = priorPID
+        priorPID = nil
+        if let id = Bundle.main.bundleIdentifier {
+            let instances = NSRunningApplication.runningApplications(withBundleIdentifier: id)
+                .filter { !$0.isTerminated && $0.processIdentifier != exited }
+                .sorted { ($0.launchDate ?? .distantPast, $0.processIdentifier) < ($1.launchDate ?? .distantPast, $1.processIdentifier) }
+            if let first = instances.first, first.processIdentifier != ProcessInfo.processInfo.processIdentifier {
+                priorPID = first.processIdentifier
+                dashboard.showNote("已有墨雀实例负责桌面通知")
+                return
+            }
+        }
+        NSWorkspace.shared.notificationCenter.removeObserver(self, name: NSWorkspace.didTerminateApplicationNotification, object: nil)
         Task { @MainActor in
             // 首次横幅可能过期；从系统设置手动打开通知也应生效，无需重启或重复弹请求。
             var permissions = await center.notificationSettings()
@@ -46,6 +77,8 @@ final class Notifier: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
             await readEvents([])
         }
     }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         dashboard.reopen()
@@ -96,12 +129,12 @@ final class Notifier: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
         dshAttempts.stop()
     }
 
-    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
         done([.banner, .list, .sound])
     }
 
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler done: @escaping () -> Void) {
         guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
               let target = response.notification.request.content.userInfo["target"] as? String,
@@ -148,7 +181,11 @@ final class Notifier: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
     }
 }
 
-let app = NSApplication.shared
-let delegate = Notifier()
-app.delegate = delegate
-app.run()
+MainActor.assumeIsolated {
+    let app = NSApplication.shared
+    // 登录自启或暂时没有窗口时只驻留菜单栏；主窗口显示时再切换为 regular。
+    app.setActivationPolicy(.accessory)
+    let delegate = Notifier()
+    app.delegate = delegate
+    withExtendedLifetime(delegate) { app.run() }
+}
