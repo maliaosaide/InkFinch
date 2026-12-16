@@ -11,6 +11,7 @@ from pathlib import Path
 
 from . import agy
 from .collect import _claude_sessions, _pane_map
+from .omp_sessions import omp_record
 from .pi_sessions import pi_record
 
 
@@ -61,13 +62,14 @@ def terminal_pids(key, source='claude'):
                 matches.append(int(pid))
     elif source == 'agy':
         matches = [s.pid for s in agy.active_sessions(Path.home()) if s.key == key and s.pid in processes]
-    elif source == 'pi':
+    elif source in ('pi', 'omp'):
         home = Path.home()
-        for path in (home / '.agentdesk/pi').glob('*.json'):
+        read = pi_record if source == 'pi' else omp_record
+        for path in (home / '.agentdesk' / source).glob('*.json'):
             if not path.stem.isdecimal() or int(path.stem) not in processes:
                 continue
             pid = int(path.stem)
-            record = pi_record(home, pid, processes[pid][2])
+            record = read(home, pid, processes[pid][2])
             if record and pi_key(record) == key:
                 matches.append(pid)
     if len(matches) != 1:
@@ -170,8 +172,15 @@ def focus_terminal(key, source):
         pids = terminal_pids(key, source)
         if not pids:
             return '未找到唯一的原会话，未切换终端'
-        tty = _apple_terminal(pids) if source == 'agy' else None
-        target = None if tty else vscode_target(Path.home() / '.agentdesk/vscode', pids)
+        tty = None
+        if source == 'agy':
+            tty = _apple_terminal(pids)
+            target = None
+        else:
+            # pi 只回 VS Code；OMP 既可能在 VS Code 终端，也可能在系统「终端」运行。
+            target = vscode_target(Path.home() / '.agentdesk/vscode', pids)
+            if source == 'omp' and not target:
+                tty = _apple_terminal(pids)
         if not tty and not target:
             return '无法唯一定位终端，请检查 VS Code 墨雀扩展'
         if terminal_pids(key, source) != pids:

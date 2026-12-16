@@ -37,7 +37,7 @@ class ManagementTests(unittest.TestCase):
         self.enterContext(patch.object(main.app.state, 'management', self.management, create=True))
         self.scan = self.enterContext(patch.object(collect, 'scan', return_value=[]))
         self.enterContext(patch.object(integrations, 'status', side_effect=lambda: [
-            {'id': name, 'state': 'ready'} for name in ('claude', 'pi', 'codex', 'dsh', 'vscode')]))
+            {'id': name, 'state': 'ready'} for name in ('claude', 'pi', 'omp', 'codex', 'dsh', 'vscode')]))
         self.enterContext(patch.object(release, 'status', return_value={'state': 'current'}))
         self.apply = self.enterContext(patch.object(integrations, 'apply', return_value={'id': 'pi'}))
         # 不进入主应用的 lifespan：各测试有自己的服务对象，不能打开用户端口。
@@ -87,6 +87,10 @@ class ManagementTests(unittest.TestCase):
         self.assertNotIn('private', rejected.text)
         self.apply.side_effect = None
         self.assertEqual(self.post('integrations/claude').status_code, 200)
+        # OMP 与 pi 一样可由 Mac 控制台安装；未知/未授权目标仍被拒绝。
+        self.apply.reset_mock()
+        self.assertEqual(self.post('integrations/omp').status_code, 200)
+        self.apply.assert_called_once_with('omp')
 
     def test_aggregates_distinguish_files_sessions_and_actual_sendability(self):
         rows = []

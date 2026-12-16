@@ -47,7 +47,8 @@ function typicalSnapshot(overrides = {}) {
       { id: 'pi', name: 'pi', installed: true, version: '0.2.0', availableVersion: '0.2.0', state: 'ready', detail: '已加载', action: null, visible: 1, registered: 1, ready: 1, blocked: {} },
       { id: 'dsh', name: 'DSH 桌面版', installed: true, version: '0.1.0', availableVersion: '0.1.0', state: 'ready', detail: '支持聚焦与通知，不支持回复', action: null, visible: 1, registered: 1, ready: 0, blocked: {} },
       { id: 'codex', name: 'Codex 桌面版', installed: true, version: '', availableVersion: '', state: 'ready', detail: 'Codex 桌面版已连接本地 App Server', action: null, visible: 2, registered: 2, ready: 2, blocked: {}, runtime: { connected: true, loaded: true, detail: '' } },
-      { id: 'vscode', name: 'VS Code', installed: true, version: '0.1.0', availableVersion: '0.1.0', state: 'ready', detail: '已安装 0.1.0', action: null, visible: 0, registered: 0, ready: 0, blocked: {} }
+      { id: 'vscode', name: 'VS Code', installed: true, version: '0.1.0', availableVersion: '0.1.0', state: 'ready', detail: '已安装 0.1.0', action: null, visible: 0, registered: 0, ready: 0, blocked: {} },
+      { id: 'omp', name: 'OMP（Oh My Pi）', installed: true, version: '0.9.3', availableVersion: '0.9.3', state: 'ready', detail: '已安装 OMP 扩展', action: null, visible: 1, registered: 1, ready: 1, blocked: {} }
     ],
     settings: { login: false, approvalRequired: false, notifications: true }
   }, overrides);
@@ -243,6 +244,24 @@ test('views: localized integration action labels, blocked and pending states', (
   assert.match(errored, /操作未完成/);
   assert.match(errored, /宿主忙碌，请稍后重试。/);
   assert.match(errored, /data-retry="1"/);
+});
+
+test('views: OMP uses its own monogram and is installable from the console', () => {
+  const snap = typicalSnapshot();
+  const omp = snap.integrations.find(item => item.id === 'omp');
+  assert.equal(ui.MONOGRAMS.omp, 'OMP');
+  assert.equal(ui.SHORT_NAMES.omp, 'OMP');
+  let html = render('integrations', { snap });
+  assert.match(html, /id="integration-row-omp"/);
+  assert.match(html, />OMP（Oh My Pi）</);
+  assert.match(html, />OMP<\/span>/);
+  assert.match(html, /已安装 · 0\.9\.3/);
+  // pi 的安装按钮与 OMP 的安装按钮各自独立，互不借用宿主 ID。
+  Object.assign(omp, { installed: false, version: '', state: 'missing', action: '安装' });
+  Object.assign(snap.integrations.find(item => item.id === 'pi'), { installed: false, version: '', state: 'missing', action: '安装' });
+  html = render('integrations', { snap });
+  assert.match(html, /data-action="integration" data-id="omp"/);
+  assert.match(html, /data-action="integration" data-id="pi"/);
 });
 
 test('views: pairing code appears only after explicit active pairing', () => {

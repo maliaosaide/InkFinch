@@ -4,7 +4,7 @@ import NotificationCore
 let thread = "0195f0aa-1111-7111-8111-00000000000a"
 let key = String(repeating: "a", count: 64)
 precondition(Destination("codex:" + thread) == .codex(URL(string: "codex://threads/" + thread)!))
-for source in ["claude", "pi", "agy"] {
+for source in ["claude", "pi", "omp", "agy"] {
     precondition(Destination(source + ":" + key) == .terminal(source: source, key: key))
 }
 let dsh = "session-" + thread

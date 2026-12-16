@@ -16,7 +16,7 @@ CONFIG = APP_DIR / "config.json"
 STATE_DIR = APP_DIR / "state"
 VOICE_DIR = APP_DIR / "voice"
 
-VERSION = "0.8.3"
+VERSION = "0.9.3"
 
 
 def load_config():

@@ -12,7 +12,7 @@
   const views = NS.views;
 
   const ROUTES = ['overview', 'board', 'integrations', 'phone', 'voice', 'maintenance', 'settings'];
-  const WRITABLE_INTEGRATIONS = ['claude', 'pi', 'dsh', 'codex'];
+  const WRITABLE_INTEGRATIONS = ['claude', 'pi', 'omp', 'dsh', 'codex'];
 
   const el = {
     appShell: document.getElementById('app-shell'),

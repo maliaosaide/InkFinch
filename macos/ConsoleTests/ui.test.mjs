@@ -45,7 +45,8 @@ function typicalSnapshot(overrides = {}) {
       { id: 'pi', name: 'pi', installed: true, version: '0.2.0', availableVersion: '0.2.0', state: 'ready', detail: 'pi 扩展已加载', action: null, visible: 1, registered: 1, ready: 1, blocked: {} },
       { id: 'dsh', name: 'DSH 桌面版', installed: true, version: '0.1.0', availableVersion: '0.1.0', state: 'ready', detail: '支持聚焦与通知，不支持回复', action: null, visible: 1, registered: 1, ready: 0, blocked: {} },
       { id: 'codex', name: 'Codex 桌面版', installed: true, version: '', availableVersion: '', state: 'ready', detail: 'Codex 桌面版已连接本地 App Server', action: null, visible: 2, registered: 2, ready: 2, blocked: {}, runtime: { connected: true, loaded: true, detail: '' } },
-      { id: 'vscode', name: 'VS Code', installed: true, version: '0.1.0', availableVersion: '0.1.0', state: 'ready', detail: '已安装 0.1.0', action: null, visible: 0, registered: 0, ready: 0, blocked: {} }
+      { id: 'vscode', name: 'VS Code', installed: true, version: '0.1.0', availableVersion: '0.1.0', state: 'ready', detail: '已安装 0.1.0', action: null, visible: 0, registered: 0, ready: 0, blocked: {} },
+      { id: 'omp', name: 'OMP（Oh My Pi）', installed: true, version: '0.9.3', availableVersion: '0.9.3', state: 'ready', detail: '已安装 OMP 扩展', action: null, visible: 1, registered: 1, ready: 1, blocked: {} }
     ],
     settings: { login: false, approvalRequired: false, notifications: true }
   }, overrides);

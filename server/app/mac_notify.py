@@ -14,7 +14,7 @@ from pathlib import Path
 from app import agy
 from app.codex import desktop_completions
 from app.dsh_focus import dsh_event, focus_dsh
-from app.mac_hooks import claude_event, listen, pi_event, submit
+from app.mac_hooks import claude_event, listen, omp_event, pi_event, submit
 from app.terminal_focus import focus_terminal
 
 
@@ -131,14 +131,15 @@ def main():
         # 管理窗口的单次请求：成败都只写一份 JSON，动作名由 Swift 校验后才传到这里。
         from app.console import run
         return run(args[1:])
-    elif args in (['--claude-hook'], ['--pi-hook'], ['--dsh-hook']):
+    elif args in (['--claude-hook'], ['--pi-hook'], ['--omp-hook'], ['--dsh-hook']):
         # 不阻塞 CLI，未运行墨雀时也不把事件落到磁盘。
-        decode = {'--claude-hook': claude_event, '--pi-hook': pi_event, '--dsh-hook': dsh_event}[args[0]]
+        decode = {'--claude-hook': claude_event, '--pi-hook': pi_event,
+                  '--omp-hook': omp_event, '--dsh-hook': dsh_event}[args[0]]
         try:
             submit(home, decode(json.load(sys.stdin)))
         except (OSError, ValueError, TypeError):
             pass
-    elif len(args) == 3 and args[0] == '--focus-terminal' and args[1] in ('claude', 'pi', 'agy'):
+    elif len(args) == 3 and args[0] == '--focus-terminal' and args[1] in ('claude', 'pi', 'omp', 'agy'):
         os.environ['PATH'] = '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin'
         emit({'status': focus_terminal(args[2], args[1])})
     elif len(args) == 2 and args[0] == '--focus-dsh':

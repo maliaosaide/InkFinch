@@ -211,7 +211,7 @@ class ReplyService:
 
     def register(self, body):
         tool, session_id = body.get("tool"), body.get("sessionId")
-        if tool not in ("claude", "pi", "dsh", "codex") or not isinstance(session_id, str) or not 1 <= len(session_id) <= 200:
+        if tool not in ("claude", "pi", "omp", "dsh", "codex") or not isinstance(session_id, str) or not 1 <= len(session_id) <= 200:
             raise ReplyError("登记信息无效", 400)
         turn_id = self._turn(body.get("turnId"))
         idle = body.get("idle") is True

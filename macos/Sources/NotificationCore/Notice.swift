@@ -27,7 +27,7 @@ public enum Destination: Equatable {
             guard let uuid = UUID(uuidString: String(id.dropFirst(8))),
                   id == "session-" + uuid.uuidString.lowercased() else { return nil }
             self = .dsh(sessionId: id)
-        case "claude", "pi", "agy":
+        case "claude", "pi", "omp", "agy":
             guard id.utf8.count == 64, id.allSatisfy({ $0.isASCII && $0.isHexDigit }) else { return nil }
             self = .terminal(source: String(parts[0]), key: id)
         default: return nil

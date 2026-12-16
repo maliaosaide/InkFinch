@@ -38,8 +38,8 @@ android {
         applicationId = "com.agentdesk.app"
         minSdk = 29
         targetSdk = 34
-        versionCode = 12
-        versionName = "0.8.3"
+        versionCode = 13
+        versionName = "0.9.3"
     }
 
     signingConfigs {

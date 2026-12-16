@@ -126,6 +126,6 @@ def voice_operation(action: str, manager: Management = Depends(_manager), params
 
 @router.post("/integrations/{host}")
 def apply_integration(host: str, manager: Management = Depends(_manager), params: dict = Depends(_confirmed)):
-    if params or host not in ("claude", "pi", "dsh", "codex", "vscode"):
+    if params or host not in ("claude", "pi", "omp", "dsh", "codex", "vscode"):
         raise HTTPException(400, "不支持的接入或参数")
     return manager.apply(host)

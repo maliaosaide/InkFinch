@@ -1,17 +1,19 @@
 # 墨雀插件
 
-**按需接入一次，以后随宿主自动加载。** 0.8.0 起优先使用 [Mac 后台的接入检查与安装入口](../macos/README.md#宿主接入与更新保护)，下面保留各工具的独立安装与开发说明。手机看板读取 Claude Code、Codex 桌面版、DSH 和 AGY 的本机记录，`pi` 需要扩展才能报告真实回合状态。语音回复需要 Claude Code、pi 或 DSH 的对应插件。Codex 桌面版通过共享 App Server 接收回复。
+**按需接入一次，以后随宿主自动加载。** 0.8.0 起优先使用 [Mac 后台的接入检查与安装入口](../macos/README.md#宿主接入与更新保护)，下面保留各工具的独立安装与开发说明。手机看板读取 Claude Code、Codex 桌面版、DSH 和 AGY 的本机记录；`pi` 与 OMP 需要各自的扩展才能报告真实回合状态。语音回复需要 Claude Code、pi、OMP 或 DSH 的对应插件。Codex 桌面版通过共享 App Server 接收回复。
 
 | 你想做什么 | 需要安装或配置 |
 | --- | --- |
 | 点击 Mac 通知回到 VS Code 里的 Claude Code | [VS Code 扩展](#vs-code) + [Claude Code Hook](../macos/README.md#claude-code-cli本地-vs-code) |
 | 查看 pi 回合进度、正文，接收待处理提醒 | [pi CLI 扩展](#pi-cli) |
-| 从 Mac 通知回到 VS Code 里的 pi | pi CLI 扩展 + VS Code 扩展 |
+| 查看 OMP 回合进度、正文、审批/表单等待，接收完成提醒 | [OMP 扩展](#omp) |
+| 从 Mac 通知回到 VS Code 里的 pi 或 OMP | 对应扩展 + VS Code 扩展 |
 | 点击 Mac 通知回到 DSH 桌面版的原会话 | [DSH 桌面版插件](#dsh-桌面版) |
 | 回到 VS Code 里的 `agy` | 仅需 VS Code 扩展，不需要给 AGY 加插件 |
 | 回到 Codex 桌面版或系统「终端」里的 `agy` | 不需要这些插件，见 [Mac 通知定位](../macos/README.md#通知定位) |
 | 用语音回复 Claude Code 的原会话 | [Claude Code Mod](#claude-code-mod) + 已配对的墨雀服务 |
 | 用语音回复 pi 的原会话 | [pi CLI 扩展](#pi-cli) + 已配对的墨雀服务 |
+| 用语音回复 OMP 的原会话 | [OMP 扩展](#omp) + 已配对的墨雀服务 |
 | 用语音回复 DSH 的原会话 | [DSH 桌面版插件 0.2.0](#dsh-桌面版) + 已配对的墨雀服务 |
 | 用语音回复 Codex 桌面会话 | [启用本机共享 App Server](../macos/README.md#codex-桌面版语音回复) |
 
@@ -19,7 +21,7 @@ Mac 通知需要运行 [InkFinch.app](../macos/README.md)，安装位置为 `~/A
 
 ## VS Code
 
-下载 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.8.3/inkfinch.terminal-focus-0.0.1.vsix)。在 VS Code 的扩展面板菜单中选择「从 VSIX 安装」，选中下载的文件。扩展声明支持 VS Code `^1.150.0`，只在本地窗口启用；首次跳转可能需要确认打开扩展链接。
+下载 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.9.3/inkfinch.terminal-focus-0.0.1.vsix)。在 VS Code 的扩展面板菜单中选择「从 VSIX 安装」，选中下载的文件。扩展声明支持 VS Code `^1.150.0`，只在本地窗口启用；首次跳转可能需要确认打开扩展链接。
 
 ```bash
 python3 scripts/build-vscode-extension.py
@@ -41,6 +43,16 @@ node --test tools/pi/inkfinch.test.mjs
 ```
 
 测试需要支持直接加载 TypeScript 的 Node.js。
+
+## OMP
+
+把 [扩展文件](omp/inkfinch.ts) 装到 `~/.omp/agent/extensions/inkfinch.ts`，或使用 Mac 应用「集成」里的 **OMP（Oh My Pi）**。重启 `omp` 自动加载。适配 OMP 19.7.0；它与 pi 同源但事件契约不同，必须使用这份独立扩展，不要拿 pi 的文件改名顶替。命名 profile 有自己的 agent 目录，需要单独安装。
+
+扩展报告交互主会话的回合、工具、最终回复和阻塞：工具审批、内置 `ask` 表单、计划审阅都进入等待，后台任务等待和自动重试不误报完成。语音回复只在真正空闲且无阻塞、无在途工具或后台任务时领取；用 `before_agent_start` 与用户消息 `message_end` 确认送达，拿不齐回报待核实、不重发。登记文件只含标识和元数据，不含正文、问题、审批命令或草稿。详细限制和测试见 [OMP 扩展说明](omp/README.md)。
+
+```bash
+node --test tools/omp/inkfinch.test.mjs
+```
 
 ## Claude Code Mod
 

@@ -17,11 +17,12 @@ from pathlib import Path
 from . import agy
 from .codex import desktop_rows
 from .config import HOME
+from .omp_sessions import omp_fields, omp_record
 from .pi_sessions import pi_fields, pi_record
 from .progress import activity
 
 ZSTD = shutil.which("zstd") or "/opt/homebrew/bin/zstd"
-AGENT_BINS = ("claude", "codex", "agy", "pi")
+AGENT_BINS = ("claude", "codex", "agy", "pi", "omp")
 RECENT_HOURS = 12
 LIVE_WINDOW = 1800_000
 DSH_WINDOW_SECONDS = 10 * 60
@@ -109,6 +110,12 @@ def _ps_agents():
         projects, meta = sessions.get((pid, start), (None, {}))
         if kind == "node" and tty.startswith("tty") and pi_record(HOME, pid, start):
             kind = "pi"  # 通过 Node 启动时，只凭当前进程的扩展登记识别。
+        elif kind in ("node", "bun") and tty.startswith("tty") and omp_record(HOME, pid, start):
+            # npm/bun 安装的 OMP 启动器进程名可能是 bun/node；仍以扩展登记、TTY 和进程身份为准。
+            kind = "omp"
+        if kind == "omp" and not (tty.startswith("tty") and omp_record(HOME, pid, start)):
+            # OMP 的子代理、守护进程、headless/RPC 和尚未加载扩展的进程都不算可观测主会话。
+            continue
         if kind not in AGENT_BINS:
             if not meta:
                 continue
@@ -521,6 +528,11 @@ def scan(conversation_key=None, *, codex_targets=None, codex_active=(), on_codex
             if record:
                 entry.update(pi_fields(HOME, record, SNIPPET, DETAIL_MAX))
                 _bind(entry, conversation_key, 'pi', record['sessionId'])
+        if kind == "omp":
+            record = omp_record(HOME, agent.pid, agent.started)
+            if record:
+                entry.update(omp_fields(HOME, record, SNIPPET, DETAIL_MAX))
+                _bind(entry, conversation_key, 'omp', record['sessionId'])
         rows.append(entry)
 
     rows.extend(desktop_rows(HOME, int(now - LIVE_WINDOW / 1000), SNIPPET, DETAIL_MAX,

@@ -37,7 +37,7 @@ cd ~/.local/share/inkfinch
 
 `state` 表示已安装文件或启动配置的检查结果，`visible` 是看板上的会话数，`registered` 是仍有租约的插件实例数，`ready` 才是当前能回复的会话数。宿主未启动、回合忙、等待权限或本机输入框已有草稿时，不必反复重装。VS Code 扩展只负责终端定位，后台检测并提供 VSIX 安装指引，不代替 VS Code 安装。
 
-需要新装、更新或修复时，指定**一个**目标（`claude`、`pi`、`dsh`、`codex`）。例如 `./venv/bin/python -m app.main --apply-integration claude` 只处理当前用户的墨雀 Mod。DSH 需先启动过一次并完全退出；Codex 会检查本机共享服务和用户登录项，不重启桌面端、不接管现有线程。遇到自定义来源或冲突时先核对原因，不要删除其他插件或覆盖配置。
+需要新装、更新或修复时，指定**一个**目标（`claude`、`pi`、`omp`、`dsh`、`codex`）。OMP 扩展由墨雀单独提供并校验摘要，不与 pi 同名文件混用。例如 `./venv/bin/python -m app.main --apply-integration claude` 只处理当前用户的墨雀 Mod。DSH 需先启动过一次并完全退出；Codex 会检查本机共享服务和用户登录项，不重启桌面端、不接管现有线程。遇到自定义来源或冲突时先核对原因，不要删除其他插件或覆盖配置。
 
 Mac 应用和本机命令通过回环管理接口使用后台的设备授权、语音设置和会话快照。手机端 `8100`、旧看板链接、插件套接字均不能执行管理操作。停服时仍可从主窗口独立启动或安装服务。
 
@@ -48,7 +48,7 @@ Mac 应用和本机命令通过回环管理接口使用后台的设备授权、�
 1. 打开本次构建的 InkFinch.app，在「维护」安装或更新后台服务。已安装旧版的机器也要更新后台。
 2. 在「语音识别」选择本机 Qwen3-ASR 1.7B。首次安装会下载约 2.5 GB 的 MLX 8 位模型，需 Apple Silicon 和 Python 3.12。源码目录已有模型时，在项目根目录执行 `bash scripts/setup-asr.sh` 可直接复用。也可用 `--model 目录` 指定已下载的模型，或用 `--download` 下载。
 3. 在「手机与设备」发起配对。手机上扫描局域网或填写 Mac 地址，点「连接」。确认两端指纹一致后输入六位码。配对完成后检查设备列表。手机统一使用 HTTPS 8100，授权可在「手机与设备」中撤销。
-4. 一次性安装 [Claude Code Mod](../tools/claude/README.md#安装)、[pi 扩展](../tools/README.md#pi-cli) 或 [DSH 桌面版插件 0.2.0](../tools/dsh/README.md)。以后照常启动 `claude`、`pi` 或 DSH，宿主自动加载，不用额外参数。Codex 桌面版按下节启用共享服务。服务确认会话空闲且可接收输入后，手机显示麦克风。
+4. 一次性安装 [Claude Code Mod](../tools/claude/README.md#安装)、[pi 扩展](../tools/README.md#pi-cli)、[OMP 扩展](../tools/omp/README.md) 或 [DSH 桌面版插件 0.2.0](../tools/dsh/README.md)。以后照常启动 `claude`、`pi`、`omp` 或 DSH，宿主自动加载，不用额外参数。Codex 桌面版按下节启用共享服务。服务确认会话空闲且可接收输入后，手机显示麦克风。
 
 **可选 DeepSeek**　在 macOS「钥匙串访问」中新建通用密码，服务名称填 `InkFinch.DeepSeek`，密码填 DeepSeek API Key。手动运行服务时也可通过进程环境传入 `INKFINCH_DEEPSEEK_API_KEY` 或 `DEEPSEEK_API_KEY`。在 Mac 应用切换后，手机还需单独同意。该模式会把整段录音发给 DeepSeek，按音频时长计费。本地识别失败时不会自动转云端。[官方说明](https://api-docs.deepseek.com/zh-cn/guides/asr/)
 
@@ -125,3 +125,7 @@ bash scripts/open-codex.sh
 ### pi CLI
 
 适配 pi 1.5.0。将 [`tools/pi/inkfinch.ts`](../tools/pi/inkfinch.ts) 放入 `~/.pi/agent/extensions/`，再 `/reload` 或重新打开 pi。Mac 点击定位复用 VS Code 扩展，不需要 Claude Hook。扩展只在当前用户的 `~/.agentdesk/pi/` 登记进程、会话、消息标识及状态，不复制聊天正文。主动中断不提醒，自动重试期间不提前报完成。
+
+### OMP（Oh My Pi）
+
+适配 OMP 19.7.0。安装 [OMP 扩展](../tools/omp/README.md)，即 `~/.omp/agent/extensions/inkfinch.ts`，重启 `omp` 后自动加载。它与 pi 同源但扩展事件不同，使用独立登记 `~/.agentdesk/omp/` 和独立 `omp` 回复身份，不改 pi 文件。只观察交互主会话：汇报工具进度、最终回复、工具审批、内置 `ask` 表单和计划审阅等待；后台任务、自动重试和压缩续跑期间保持运行，只有真正产出后才提醒。语音回复只在空闲、无阻塞、无在途工具或后台任务时领取，用 `before_agent_start` 与用户消息 `message_end` 确认送达，不拿 Promise 完成时间猜测。点击 Mac 通知复用 VS Code 扩展或系统终端原有定位。

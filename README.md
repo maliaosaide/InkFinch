@@ -48,7 +48,7 @@ E-ink is always-on, low-power, and easy on the eyes, which makes it a good desk-
 
 Good fit if you:
 
-- run multiple Claude Code, Codex, DSH, or pi sessions;
+- run multiple Claude Code, Codex, DSH, pi, or OMP sessions;
 - have a spare Android phone or an e-ink device;
 - want an always-on status board without another glowing screen;
 - want code and replies to stay on your local network.
@@ -117,6 +117,7 @@ The phone and Mac connect directly; no cloud relay, Google Mobile Services, or a
 | **Codex desktop** | Local user sessions currently running or waiting (`status.type = active`), plus sessions with a real turn in the last 30 minutes; loaded-but-idle threads, archived threads, and subtasks are excluded | Opens the original conversation via `codex://`; no plugin needed |
 | **DeepSeek Harness (DSH)** | Sessions with actual turn activity in the last 10 minutes; recognizes questions and approvals. Opening, resuming, or renaming alone doesn't restart the timer | Install the [DSH plugin](tools/dsh/README.md); locates by session ID, not title |
 | **pi CLI** | The [pi extension](tools/README.md#pi-cli) reports turn state, tool progress, replies, and waiting-for-input alerts | pi extension + VS Code extension return to the original terminal |
+| **OMP (Oh My Pi)** | The [OMP extension](tools/omp/README.md) reports interactive main-session turns, tool progress, final replies, approvals, built-in `ask` forms, and plan reviews; background waits and retries don't trigger early completion | OMP extension + VS Code extension, or the system Terminal matched by TTY, return to the original terminal |
 | **Antigravity CLI (`agy`)** | Read-only view of the local session bound to the current terminal; shows progress, the final reply, and confirmed failures | VS Code extension, or the system Terminal matched by TTY; may require Automation permission the first time. No AGY plugin needed |
 | **Codex CLI, pi without the extension** | Only the process and readable tmux pane; "running" doesn't mean a reply is being generated | No reliable completion alert or focus |
 
@@ -131,13 +132,14 @@ InkFinch ships purpose-built plugins and hooks for several tools to cover state 
 | **VS Code extension** `inkfinch.terminal-focus` | Focuses the matching VS Code integrated terminal from a Mac notification; doesn't guess by window order | Claude Code CLI, pi, or agy, if you want notifications to return to the original terminal |
 | **Claude Code Hook** | Sends turn-completed, failure, and notification events to the Mac app | Claude Code CLI, for desktop alerts and more accurate terminal focus |
 | **pi extension** `inkfinch.ts` | Reports turn state, tool progress, replies, and waiting-for-input alerts | pi CLI, if you want real state and Markdown replies on the board |
+| **OMP extension** `omp/inkfinch.ts` | Reports interactive OMP turn state, tools, replies, approvals/forms/plan-review waits, completion alerts, and guarded voice replies | OMP CLI 19.7.0, if you want real state and Markdown replies on the board |
 | **DSH desktop plugin** `dsh-inkfinch` | Opens the original conversation by session ID from a notification; same-title sessions don't get mixed up | DSH desktop, if you want notifications to return to the original conversation |
 
-All plugins live under [`tools/`](tools/README.md) in this repo; see the [plugin docs](tools/README.md) for install, version, and uninstall details. If you only use the phone board with Claude Code, Codex desktop, DSH, or AGY, you don't need any plugin. Codex desktop uses `codex://`; `agy` in the system Terminal is matched by TTY. **pi is the exception: without the extension it can only see the process, not real turn state.**
+All plugins live under [`tools/`](tools/README.md) in this repo; see the [plugin docs](tools/README.md) for install, version, and uninstall details. If you only use the phone board with Claude Code, Codex desktop, DSH, or AGY, you don't need any plugin. Codex desktop uses `codex://`; `agy` in the system Terminal is matched by TTY. **pi and OMP are the exceptions: without their own extensions they don't provide real turn state to InkFinch; OMP stays hidden until its extension registers the main session.**
 
 ## Voice replies
 
-Pair the phone and Mac once. The board, notifications, transcription and replies share one HTTPS service. Dictate, edit and confirm a follow-up in Claude Code, pi, DeepSeek Harness or Codex desktop. DSH needs the 0.2.0 plugin. Codex desktop needs to share its local App Server with InkFinch. Speech recognition uses Qwen3-ASR on Apple Silicon by default. DeepSeek cloud recognition requires a separate opt-in and sends the recording to DeepSeek for paid transcription. [Mac setup](macos/README.md#语音回复) · [Android setup](android/README.md#语音回复)
+Pair the phone and Mac once. The board, notifications, transcription and replies share one HTTPS service. Dictate, edit and confirm a follow-up in Claude Code, pi, OMP, DeepSeek Harness or Codex desktop. OMP and pi use their own extensions; DSH needs the 0.2.0 plugin. Codex desktop needs to share its local App Server with InkFinch. Speech recognition uses Qwen3-ASR on Apple Silicon by default. DeepSeek cloud recognition requires a separate opt-in and sends the recording to DeepSeek for paid transcription. [Mac setup](macos/README.md#语音回复) · [Android setup](android/README.md#语音回复)
 
 ## Quick start
 
@@ -151,7 +153,7 @@ This is a one-time setup. The background service reads local AI tool session rec
 
 **Option A: Mac app (recommended, Apple Silicon + macOS 13+)**
 
-1. Download `InkFinch-macOS-arm64.zip` from [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.8.3) and unzip it, or run `bash scripts/build-mac-app.sh` in the project root to build `build/macos/InkFinch.app`.
+1. Download `InkFinch-macOS-arm64.zip` from [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.3) and unzip it, or run `bash scripts/build-mac-app.sh` in the project root to build `build/macos/InkFinch.app`.
 2. Put `InkFinch.app` in `~/Applications/`. The paths below assume this location; `/Applications/` also works, but adjust paths accordingly.
 3. Open `InkFinch.app`. If macOS says it can't verify the developer, follow the [FAQ](#faq); don't disable system security checks.
 4. Open 「维护」 (Maintenance) in the main window and install the background service. The first install creates a Python environment and needs network access; it usually takes a few minutes.
@@ -184,7 +186,7 @@ brew install tmux   # tmux panes
 
 ### 2. Install the Android app and pair
 
-1. Download the release-signed `InkFinch-0.8.3.apk` from [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.8.3), or run `bash scripts/build-apk.sh` locally and copy `android/app/build/outputs/apk/InkFinch.apk` to the phone. Building it yourself requires a local release signing configuration described in the [Android docs](android/README.md#从源码构建).
+1. Download the release-signed `InkFinch-0.9.3.apk` from [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.3), or run `bash scripts/build-apk.sh` locally and copy `android/app/build/outputs/apk/InkFinch.apk` to the phone. Building it yourself requires a local release signing configuration described in the [Android docs](android/README.md#从源码构建).
 2. Open the APK from a file manager to install it. Android may ask to "allow apps from this source"; allow it for this install. Release builds use the project's formal signing key; if an older test-signed build is installed, uninstall it once before installing this client.
 3. Start pairing under 「手机与设备」 (Phones and Devices) in the Mac app to display the Mac address, certificate fingerprint and six-digit code. With just the background service, run the following commands on the Mac.
 
@@ -204,7 +206,7 @@ This step requires the Mac app (Option A); if you only installed the background 
 
 #### 3.1 VS Code extension (return to the terminal for Claude Code / pi / agy)
 
-1. Download [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.8.3/inkfinch.terminal-focus-0.0.1.vsix).
+1. Download [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.9.3/inkfinch.terminal-focus-0.0.1.vsix).
 2. Open VS Code, go to the Extensions view, click the `...` menu → "Install from VSIX...", and choose the downloaded file.
 3. The extension requires VS Code `^1.150.0`; upgrade VS Code if yours is older. The first jump may ask you to confirm opening the link; allow it.
 
@@ -329,7 +331,7 @@ Build, install, and test commands live in the per-component docs; this is an ind
 - [VS Code extension](tools/vscode/README.md): terminal-focus protocol, install, and uninstall.
 - [DSH desktop plugin](tools/dsh/README.md): install, backup, and uninstall.
 - [pi extension](tools/README.md#pi-cli): file location, `/reload`, and compatibility.
-- [Release assets and SHA-256 checksums](https://github.com/maliaosaide/InkFinch/releases/tag/v0.8.3): APK, macOS app, and plugins.
+- [Release assets and SHA-256 checksums](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.3): APK, macOS app, and plugins.
 
 ## Friendly links
 

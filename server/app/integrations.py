@@ -20,8 +20,9 @@ from pathlib import Path
 
 from .config import VERSION
 
-HOSTS = ('claude', 'pi', 'dsh', 'codex', 'vscode')
-NAMES = {'claude': 'Claude Code', 'pi': 'pi', 'dsh': 'DSH 桌面版', 'codex': 'Codex 桌面版', 'vscode': 'VS Code'}
+HOSTS = ('claude', 'pi', 'omp', 'dsh', 'codex', 'vscode')
+NAMES = {'claude': 'Claude Code', 'pi': 'pi', 'omp': 'OMP（Oh My Pi）', 'dsh': 'DSH 桌面版',
+         'codex': 'Codex 桌面版', 'vscode': 'VS Code'}
 STATES = ('ready', 'missing', 'outdated', 'repair', 'conflict', 'unavailable')
 ACTIONS = {'missing': '安装', 'outdated': '更新', 'repair': '修复'}
 # 只给安装方法、不代为安装的宿主：任何状态下 action 都是 None。
@@ -30,11 +31,17 @@ KEYS = ('id', 'name', 'installed', 'version', 'availableVersion', 'state', 'deta
 
 SERVER_ROOT = Path(__file__).resolve().parent.parent
 # 服务随附的资源在 <server>/integrations/<host>；仓库开发时退回到 <repo>/tools/<host>。
-REQUIRED = {'claude': '.claude-plugin/plugin.json', 'pi': 'inkfinch.ts', 'dsh': 'package.json',
-            'vscode': 'package.json'}
+REQUIRED = {'claude': '.claude-plugin/plugin.json', 'pi': 'inkfinch.ts', 'omp': 'inkfinch.ts',
+            'dsh': 'package.json', 'vscode': 'package.json'}
+# 两个原生扩展同名但宿主不同、落点不同，互不复用或互相覆盖。
+EXTENSION_TARGETS = {'pi': '.pi/agent/extensions/inkfinch.ts',
+                     'omp': '.omp/agent/extensions/inkfinch.ts'}
+EXTENSION_LABELS = {'pi': 'pi 扩展', 'omp': 'OMP 扩展'}
 CLAUDE_FILES = ('.claude-plugin/plugin.json', 'hooks/hooks.json', 'hooks/register.ts')
 # 仓库 v0.5.1 发布的 pi 扩展（tools/pi/inkfinch.ts）。文件本身没有版本号，只能按内容识别。
 PI_KNOWN_OLD = {'dc628681262fd4d4be18f1d9aec44adbd17c54dbedd8e2d7e7ff25a369dd2d17': '0.5.1'}
+# 0.9.2 随包发布的 OMP 扩展。只认这个确切摘要，用户改过的副本仍按冲突保留。
+OMP_KNOWN_OLD = {'7acbe1e8c402f4444f0cf2b698eca20949640ee67da20b674ac294ceeb4e2d37': '0.9.2'}
 DSH_NAME = 'dsh-inkfinch'
 VSCODE_ID = 'inkfinch.terminal-focus'
 VSCODE_APP = Path('/Applications/Visual Studio Code.app')
@@ -248,38 +255,39 @@ def _apply_claude(home):
     return _verify(_claude(home), 'Claude Code Mod', row['availableVersion'], moved, backup)
 
 
-# ---------------------------------------------------------------- pi 扩展
+# ---------------------------------------------------------------- pi / OMP 扩展
 
-def _pi(home):
-    source = _resource('pi')
+def _extension(home, host):
+    source = _resource(host)
     if source is None:
-        return _missing_resource('pi')
-    target = home / '.pi/agent/extensions/inkfinch.ts'
+        return _missing_resource(host)
+    target = home / EXTENSION_TARGETS[host]
+    shown = '~/' + EXTENSION_TARGETS[host]
     st = _lstat(target)
     if st is None:
-        return _row('pi', 'missing', detail='尚未安装；装到 ~/.pi/agent/extensions/inkfinch.ts 后 pi 启动时自动加载',
+        return _row(host, 'missing', detail=f'尚未安装；装到 {shown} 后 {host} 启动时自动加载',
                     available=VERSION)
     if not _is_file(st):
-        return _row('pi', 'conflict', detail='~/.pi/agent/extensions/inkfinch.ts 不是普通文件（可能是链接），未改动',
+        return _row(host, 'conflict', detail=f'{shown} 不是普通文件（可能是链接），未改动',
                     available=VERSION)
     digest = _digest(target)
     if digest == _digest(source / 'inkfinch.ts'):
-        return _row('pi', 'ready', True, VERSION, f'已安装 {VERSION}，磁盘文件与服务自带的一致', VERSION)
-    old = PI_KNOWN_OLD.get(digest)
+        return _row(host, 'ready', True, VERSION, f'已安装 {VERSION}，磁盘文件与服务自带的一致', VERSION)
+    old = (PI_KNOWN_OLD if host == 'pi' else OMP_KNOWN_OLD).get(digest)
     if old:
-        return _row('pi', 'outdated', True, old, f'已安装 {old}，可更新到 {VERSION}', VERSION)
-    return _row('pi', 'conflict', True, None,
+        return _row(host, 'outdated', True, old, f'已安装 {old}，可更新到 {VERSION}', VERSION)
+    return _row(host, 'conflict', True, None,
                 '已安装的 inkfinch.ts 不是服务自带的版本（可能手动修改或来自别处），未改动', VERSION)
 
 
-def _apply_pi(home):
-    row = _pi(home)
+def _apply_extension(home, host):
+    row = _extension(home, host)
     if row['state'] == 'ready':
         return row, '已是最新，无需更改'
     if row['action'] is None:
         raise IntegrationError(row['detail'])
-    source = _resource('pi')
-    target = home / '.pi/agent/extensions/inkfinch.ts'
+    source = _resource(host)
+    target = home / EXTENSION_TARGETS[host]
     backup = staged = None
     moved = False
     try:
@@ -288,7 +296,7 @@ def _apply_pi(home):
         shutil.copyfile(source / 'inkfinch.ts', staged)
         staged.chmod(0o600)
         if _lstat(target) is not None:
-            backup = _backup_dir(home, 'pi')
+            backup = _backup_dir(home, host)
             shutil.move(str(target), str(backup / 'inkfinch.ts'))
             moved = True
         os.replace(staged, target)
@@ -298,7 +306,23 @@ def _apply_pi(home):
     finally:
         if staged is not None and _lstat(staged) is not None:
             staged.unlink()
-    return _verify(_pi(home), 'pi 扩展', VERSION, moved, backup)
+    return _verify(_extension(home, host), EXTENSION_LABELS[host], VERSION, moved, backup)
+
+
+def _pi(home):
+    return _extension(home, 'pi')
+
+
+def _omp(home):
+    return _extension(home, 'omp')
+
+
+def _apply_pi(home):
+    return _apply_extension(home, 'pi')
+
+
+def _apply_omp(home):
+    return _apply_extension(home, 'omp')
 
 
 # ---------------------------------------------------------------- DSH 桌面版
@@ -588,9 +612,9 @@ def _verify(row, label, available, moved, backup):
 
 
 def status():
-    """五个宿主各一行，顺序固定。只核对磁盘，不推断宿主是否已加载。"""
+    """六个宿主各一行，顺序固定。只核对磁盘，不推断宿主是否已加载。"""
     home = Path.home()
-    return [_claude(home), _pi(home), _dsh(home), _codex(), _vscode(home)]
+    return [_claude(home), _pi(home), _omp(home), _dsh(home), _codex(), _vscode(home)]
 
 
 def apply(host):
@@ -602,6 +626,8 @@ def apply(host):
         row, message = _apply_claude(home)
     elif host == 'pi':
         row, message = _apply_pi(home)
+    elif host == 'omp':
+        row, message = _apply_omp(home)
     elif host == 'dsh':
         row, message = _apply_dsh(home)
     elif host == 'codex':

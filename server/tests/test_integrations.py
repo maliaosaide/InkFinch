@@ -27,6 +27,10 @@ def digest(path):
     return sha256(Path(path).read_bytes()).hexdigest()
 
 
+def row_for(host):
+    return next(row for row in integrations.status() if row['id'] == host)
+
+
 def write_json(path, data, indent=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=indent, ensure_ascii=False) + '\n', encoding='utf-8')
@@ -313,6 +317,61 @@ PROFILE = {'name': 'dsh-profile-desktop', 'private': True, 'dependencies': {'oth
            'dsh': {'profile': {'bundles': ['base', 'other']}}}
 
 
+class OmpExtensionTests(TempHome):
+    TARGET = Path('.omp/agent/extensions/inkfinch.ts')
+
+    def row(self):
+        return row_for('omp')
+
+    def test_install_then_idempotent_without_touching_pi(self):
+        pi_target = self.home / '.pi/agent/extensions/inkfinch.ts'
+        pi_target.parent.mkdir(parents=True)
+        pi_target.write_text('// 用户自己的 pi 扩展\n')
+        row = self.row()
+        self.assertEqual((row['state'], row['installed'], row['action']), ('missing', False, '安装'))
+        self.assertIn('OMP', row['name'])
+        result = integrations.apply('omp')
+        self.assertEqual(result['state'], 'ready')
+        self.assertEqual(result['version'], integrations.VERSION)
+        self.assertIn('已安装 OMP 扩展', result['message'])
+        target = self.home / self.TARGET
+        self.assertEqual(digest(target), digest(TOOLS / 'omp/inkfinch.ts'))
+        self.assertMode(target, 0o600)
+        self.assertMode(target.parent, 0o700)
+        self.assertEqual(self.backups(), [])
+        self.assertEqual(integrations.apply('omp')['message'], '已是最新，无需更改')
+        self.assertEqual(pi_target.read_text(), '// 用户自己的 pi 扩展\n')
+        self.assertEqual(self.backups(), [])
+
+    def test_known_0_9_2_release_is_outdated_and_updated_with_backup(self):
+        target = self.home / self.TARGET
+        target.parent.mkdir(parents=True)
+        target.write_text('// 0.9.2 的已发布内容\n')
+        target.chmod(0o600)
+        published = digest(target)
+        with patch.object(integrations, 'OMP_KNOWN_OLD', {published: '0.9.2'}):
+            row = self.row()
+            self.assertEqual((row['state'], row['version'], row['availableVersion'], row['action']),
+                             ('outdated', '0.9.2', integrations.VERSION, '更新'))
+            result = integrations.apply('omp')
+        self.assertEqual(result['state'], 'ready')
+        old = self.home / BACKUPS / self.backups()[0] / 'inkfinch.ts'
+        self.assertEqual(old.read_text(), '// 0.9.2 的已发布内容\n')
+        self.assertMode(old, 0o600)
+
+    def test_modified_omp_extension_is_a_conflict_and_is_left_alone(self):
+        integrations.apply('omp')
+        target = self.home / self.TARGET
+        target.write_text(target.read_text() + '\n// 用户改过\n')
+        row = self.row()
+        self.assertEqual((row['state'], row['installed'], row['action']), ('conflict', True, None))
+        self.assertIn('手动修改', row['detail'])
+        with self.assertRaises(IntegrationError):
+            integrations.apply('omp')
+        self.assertTrue(target.read_text().endswith('// 用户改过\n'))
+        self.assertEqual(self.backups(), [])
+
+
 class DshPluginTests(TempHome):
     DESKTOP = Path('.dsh/profiles/desktop')
     TARGET = Path('.local/share/inkfinch/plugins/dsh-inkfinch')
@@ -322,7 +381,7 @@ class DshPluginTests(TempHome):
         write_json(self.home / self.DESKTOP / 'package.json', PROFILE)
 
     def row(self):
-        return integrations.status()[2]
+        return row_for('dsh')
 
     def install(self):
         return integrations.apply('dsh')
@@ -506,7 +565,7 @@ class VsCodeExtensionTests(TempHome):
         self.addCleanup(app.stop)
 
     def row(self):
-        return integrations.status()[4]
+        return row_for('vscode')
 
     def available(self):
         return json.loads((TOOLS / 'vscode/package.json').read_text())['version']
@@ -627,10 +686,11 @@ class PrivacyTests(TempHome):
         foreign['dependencies']['dsh-inkfinch'] = f'link:{self.home}/somewhere/dsh-inkfinch'
         write_json(self.home / DshPluginTests.DESKTOP / 'package.json', foreign)
         (self.home / VsCodeExtensionTests.EXT).mkdir(parents=True)
-        texts = [r['detail'] for r in integrations.status()]
-        self.assertIn(f'link:~/somewhere/dsh-inkfinch', texts[2])
+        rows = {r['id']: r for r in integrations.status()}
+        texts = [r['detail'] for r in rows.values()]
+        self.assertIn(f'link:~/somewhere/dsh-inkfinch', rows['dsh']['detail'])
         write_json(self.home / DshPluginTests.DESKTOP / 'package.json', PROFILE)
-        for host in ('claude', 'pi', 'dsh'):
+        for host in ('claude', 'pi', 'omp', 'dsh'):
             texts.append(integrations.apply(host)['message'])
         manifest = self.home / ClaudeModTests.ROOT / '.claude-plugin/plugin.json'
         data = json.loads(manifest.read_text())
@@ -661,17 +721,17 @@ class CodexDelegationTests(TempHome):
         self.addCleanup(stub.stop)
 
     def row(self):
-        return integrations.status()[3]
+        return row_for('codex')
 
     def test_a_crash_in_codex_setup_does_not_take_down_the_list(self):
         def broken():
             raise AttributeError("'NoneType' object has no attribute 'get'")
         self.module.status = broken
-        rows = integrations.status()
-        self.assertEqual(len(rows), 5)
-        self.assertEqual((rows[3]['state'], rows[3]['action']), ('unavailable', None))
-        self.assertIn('无法读取 Codex 设置状态', rows[3]['detail'])
-        self.assertEqual(rows[0]['state'], 'missing')
+        rows = {row['id']: row for row in integrations.status()}
+        self.assertEqual(len(rows), len(integrations.HOSTS))
+        self.assertEqual((rows['codex']['state'], rows['codex']['action']), ('unavailable', None))
+        self.assertIn('无法读取 Codex 设置状态', rows['codex']['detail'])
+        self.assertEqual(rows['claude']['state'], 'missing')
 
     def test_status_and_apply_are_delegated(self):
         row = self.row()

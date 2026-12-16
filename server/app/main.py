@@ -299,7 +299,7 @@ def main():
     commands.add_argument("--list-devices", action="store_true")
     commands.add_argument("--asr-provider", choices=("qwen", "deepseek"))
     commands.add_argument("--integrations", action="store_true", help="查看宿主接入与服务版本")
-    commands.add_argument("--apply-integration", choices=("claude", "pi", "dsh", "codex"),
+    commands.add_argument("--apply-integration", choices=("claude", "pi", "omp", "dsh", "codex"),
                           help="确认安装、更新或修复指定的本机接入")
     args = ap.parse_args()
     try:

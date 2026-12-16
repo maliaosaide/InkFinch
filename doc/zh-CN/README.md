@@ -48,7 +48,7 @@
 
 适合这些场景：
 
-- 同时跑多个 Claude Code、Codex、DSH 或 pi 会话；
+- 同时跑多个 Claude Code、Codex、DSH、pi 或 OMP 会话；
 - 手边有一台闲置 Android 手机，或一块墨水屏设备；
 - 希望状态牌长期亮在桌角，又不想多一块刺眼的屏幕；
 - 希望代码和回复只留在自己的局域网里。
@@ -117,6 +117,7 @@ Agent 明确要求选择、确认或输入时，会话跳到最前面，手机�
 | **Codex 桌面版** | 共享 App Server 中正在运行或等待输入的本地用户会话（`status.type = active`），以及近 30 分钟有真实回合活动的会话；仅在内存中加载但已空闲的历史线程、子任务和归档不显示 | 通过 `codex://` 打开原对话，不需要插件 |
 | **DeepSeek Harness（DSH）** | 近 10 分钟有实际回合活动的会话；识别提问和审批。只打开、恢复或改名不会重新计时 | 安装 [DSH 插件](../../tools/dsh/README.md)，按会话 ID 定位，不靠标题猜测 |
 | **pi CLI** | [pi 扩展](../../tools/README.md#pi-cli)提供回合状态、工具进度、回复和待输入提醒 | pi 扩展配合 VS Code 扩展，回到原终端 |
+| **OMP（Oh My Pi）** | [OMP 扩展](../../tools/omp/README.md)报告交互主会话的回合、工具进度、最终回复、审批、内置 `ask` 表单和计划审阅等待；后台任务、自动重试、压缩续跑不提前报完成 | OMP 扩展配合 VS Code 扩展，或按 TTY 定位系统「终端」，回到原终端 |
 | **Antigravity CLI（`agy`）** | 只读当前终端绑定的本机会话；显示进度、最终回复和确认的失败 | VS Code 用扩展；系统「终端」按 TTY 定位，首次可能需要自动化权限。无需 AGY 插件 |
 | **Codex CLI、未安装扩展的 `pi`** | 仅显示进程和可读取的 tmux 画面；「运行中」不代表正在生成回复 | 不提供可靠的回合完成提醒或定位 |
 
@@ -131,13 +132,14 @@ Agent 明确要求选择、确认或输入时，会话跳到最前面，手机�
 | **VS Code 扩展** `inkfinch.terminal-focus` | 点 Mac 通知，定位到对应的 VS Code 集成终端，不按窗口顺序猜 | 用 Claude Code CLI、pi 或 agy，并希望从通知回到原终端 |
 | **Claude Code Hook** | 把回合完成、失败和通知事件交给 Mac 端的墨雀 | 用 Claude Code CLI，需要桌面提醒和更准确的终端定位 |
 | **pi 扩展** `inkfinch.ts` | 上报回合状态、工具进度、回复和待输入提醒 | 用 pi CLI，想在手机看板看到真实状态和 Markdown 正文 |
+| **OMP 扩展** `omp/inkfinch.ts` | 上报 OMP 主会话的回合、工具、回复、审批/表单/计划审阅等待，支持完成提醒和受保护的语音回复 | 用 OMP CLI 19.7.0，想在手机看板看到真实状态和 Markdown 正文 |
 | **DSH 桌面版插件** `dsh-inkfinch` | 点通知按会话 ID 打开原对话，同名会话也不会混 | 用 DeepSeek Harness 桌面版，并希望从通知回到原会话 |
 
-这些插件都在本仓库的 [`tools/`](../../tools/README.md) 下维护，安装方式、版本要求和卸载步骤见[插件说明](../../tools/README.md)。只在手机看 Claude Code、Codex 桌面版、DSH 或 AGY，不需要安装插件；Codex 桌面版靠 `codex://` 跳转，系统「终端」里的 `agy` 按 TTY 定位。**pi 是例外：不装扩展就只能看到进程，拿不到真实回合状态。**
+这些插件都在本仓库的 [`tools/`](../../tools/README.md) 下维护，安装方式、版本要求和卸载步骤见[插件说明](../../tools/README.md)。只在手机看 Claude Code、Codex 桌面版、DSH 或 AGY，不需要安装插件；Codex 桌面版靠 `codex://` 跳转，系统「终端」里的 `agy` 按 TTY 定位。**pi 和 OMP 是例外：必须安装各自的扩展才能获得真实回合状态；OMP 只有扩展登记了交互主会话后才会出现在看板。**
 
 ## 语音回复
 
-手机与 Mac 只需配对一次。看板、后台通知、录音转写和原会话回复共用 HTTPS 连接。可以在手机上录音、核稿，点「发送」回复 Claude Code、pi、DSH 或 Codex 桌面会话。DSH 需要 0.2.0 插件，Codex 桌面版需要使用共享 App Server。默认使用 Mac 本机的 Qwen3-ASR，选择 DeepSeek 并单独同意后才会将录音发送至云端计费。[Mac 配置](../../macos/README.md#语音回复) · [Android 操作](../../android/README.md#语音回复)
+手机与 Mac 只需配对一次。看板、后台通知、录音转写和原会话回复共用 HTTPS 连接。可以在手机上录音、核稿，点「发送」回复 Claude Code、pi、OMP、DSH 或 Codex 桌面会话。OMP 与 pi 需要各自的扩展，DSH 需要 0.2.0 插件，Codex 桌面版需要使用共享 App Server。默认使用 Mac 本机的 Qwen3-ASR，选择 DeepSeek 并单独同意后才会将录音发送至云端计费。[Mac 配置](../../macos/README.md#语音回复) · [Android 操作](../../android/README.md#语音回复)
 
 ## 快速开始
 
@@ -151,7 +153,7 @@ Agent 明确要求选择、确认或输入时，会话跳到最前面，手机�
 
 **方式 A：Mac 应用（推荐，Apple Silicon + macOS 13+）**
 
-1. 从 [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.8.3) 下载并解压 `InkFinch-macOS-arm64.zip`，或在项目根目录运行 `bash scripts/build-mac-app.sh` 使用 `build/macos/InkFinch.app`。
+1. 从 [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.3) 下载并解压 `InkFinch-macOS-arm64.zip`，或在项目根目录运行 `bash scripts/build-mac-app.sh` 使用 `build/macos/InkFinch.app`。
 2. 把 `InkFinch.app` 放进 `~/Applications/`。后面的命令都按这个位置写；放到 `/Applications/` 也能用，但路径要相应替换。
 3. 打开 `InkFinch.app`。如果 macOS 提示无法验证开发者，按[常见问题](#常见问题)处理，不要关闭系统安全检查。
 4. 进入主窗口的「维护」，安装后台服务。首次安装会联网创建 Python 环境，通常需要几分钟。
@@ -184,7 +186,7 @@ brew install tmux   # tmux 窗格
 
 ### 2. 安装 Android App 并配对
 
-1. 从 [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.8.3) 下载正式签名的 `InkFinch-0.8.3.apk`，或在项目根目录运行 `bash scripts/build-apk.sh` 后，将生成的 `android/app/build/outputs/apk/InkFinch.apk` 传到设备。自行构建设备包需要按[Android 文档](../../android/README.md#从源码构建)在本机配置正式签名。
+1. 从 [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.3) 下载正式签名的 `InkFinch-0.9.3.apk`，或在项目根目录运行 `bash scripts/build-apk.sh` 后，将生成的 `android/app/build/outputs/apk/InkFinch.apk` 传到设备。自行构建设备包需要按[Android 文档](../../android/README.md#从源码构建)在本机配置正式签名。
 2. 用文件管理器打开 APK 安装。Android 可能提示「允许来自此来源的应用」，按系统提示允许本次安装。正式版使用项目的发布签名；如果设备上还装着旧版测试签名客户端，请先卸载一次再安装正式版。
 3. 在 Mac 应用的「手机与设备」发起配对。窗口会显示局域网地址、证书指纹和六位配对码。只装后台时，在 Mac 终端运行以下命令。
 
@@ -204,7 +206,7 @@ brew install tmux   # tmux 窗格
 
 #### 3.1 VS Code 扩展（Claude Code / pi / agy 回终端）
 
-1. 下载 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.8.3/inkfinch.terminal-focus-0.0.1.vsix)。
+1. 下载 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.9.3/inkfinch.terminal-focus-0.0.1.vsix)。
 2. 打开 VS Code，进入扩展面板，点右上角 `...` →「从 VSIX 安装」，选择刚下载的文件。
 3. 扩展要求 VS Code `^1.150.0`；版本太老先升级 VS Code。首次从通知跳转时，VS Code 可能要求确认打开链接，允许即可。
 
@@ -325,11 +327,11 @@ python3 scripts/build-vscode-extension.py
 
 - [Android 客户端](../../android/README.md)：构建 APK、安装、通知和音量键测试。
 - [Mac App](../../macos/README.md)：Mac 应用构建、后台服务、通知定位与限制。
-- [插件总览](../../tools/README.md)：VS Code、pi、DSH 的安装选择和版本要求。
+- [插件总览](../../tools/README.md)：VS Code、pi、OMP、DSH 的安装选择和版本要求。
 - [VS Code 扩展](../../tools/vscode/README.md)：终端定位协议、安装与卸载。
 - [DSH 桌面版插件](../../tools/dsh/README.md)：安装、备份与卸载。
 - [pi 扩展](../../tools/README.md#pi-cli)：文件位置、`/reload` 和兼容版本。
-- [发布附件及 SHA-256 校验文件](https://github.com/maliaosaide/InkFinch/releases/tag/v0.8.3)：APK、macOS App 和插件。
+- [发布附件及 SHA-256 校验文件](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.3)：APK、macOS App 和插件。
 
 ## 友情链接
 

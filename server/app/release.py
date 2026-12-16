@@ -90,6 +90,7 @@ def _repo_sources(root):
     for host, files in {
         'claude': ('.claude-plugin/plugin.json', 'hooks/hooks.json', 'hooks/register.ts'),
         'pi': ('inkfinch.ts',),
+        'omp': ('inkfinch.ts',),
         'dsh': ('package.json', 'install.mjs', *dsh['files']),
         'vscode': ('package.json', *(p.name for p in sorted((tools / 'vscode').glob('*.js')))),
     }.items():

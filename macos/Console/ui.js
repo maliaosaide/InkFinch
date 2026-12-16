@@ -5,8 +5,8 @@
   'use strict';
 
   const NS = global.InkFinchConsole = global.InkFinchConsole || {};
-  const MONOGRAMS = { claude: 'CC', cc: 'CC', pi: 'pi', dsh: 'DSH', codex: 'CDX', vscode: 'VS' };
-  const SHORT_NAMES = { claude: 'Claude Code', cc: 'Claude Code', pi: 'pi', dsh: 'DSH', codex: 'Codex', vscode: 'VS Code' };
+  const MONOGRAMS = { claude: 'CC', cc: 'CC', pi: 'pi', omp: 'OMP', dsh: 'DSH', codex: 'CDX', vscode: 'VS' };
+  const SHORT_NAMES = { claude: 'Claude Code', cc: 'Claude Code', pi: 'pi', omp: 'OMP', dsh: 'DSH', codex: 'Codex', vscode: 'VS Code' };
 
   const RELEASE_BADGES = {
     current: { label: '已是最新', cls: 'ok', icon: 'check' },

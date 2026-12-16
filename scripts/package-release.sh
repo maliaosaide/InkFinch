@@ -30,6 +30,7 @@ with ZipFile(out / 'InkFinch-plugins.zip', 'w', ZIP_DEFLATED) as archive:
         if path.is_file() and '__pycache__' not in path.parts:
             archive.write(path, 'claude/' + path.relative_to(tools / 'claude').as_posix())
     archive.write(tools / 'pi/inkfinch.ts', 'pi/inkfinch.ts')
+    archive.write(tools / 'omp/inkfinch.ts', 'omp/inkfinch.ts')
     dsh = tools / 'dsh'
     package = json.loads((dsh / 'package.json').read_text(encoding='utf-8'))
     for name in ['package.json', 'install.mjs', 'README.md', *package['files']]:

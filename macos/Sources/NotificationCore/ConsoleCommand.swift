@@ -31,7 +31,7 @@ public struct ConsoleCommand {
             guard let seconds = input["value"] as? Int, (5...120).contains(seconds) else { return nil }
             value = String(seconds)
         case .integration:
-            guard let host = input["value"] as? String, ["claude", "pi", "dsh", "codex"].contains(host) else { return nil }
+            guard let host = input["value"] as? String, ["claude", "pi", "omp", "dsh", "codex"].contains(host) else { return nil }
             value = host
         case .provider:
             guard let provider = input["value"] as? String, ["qwen", "deepseek"].contains(provider) else { return nil }

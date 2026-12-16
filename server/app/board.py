@@ -112,7 +112,7 @@ def _decorate(rows, bindings, live):
             elif key:
                 reason = "会话已失效"
             row["reply"] = {"canRecord": False, "canSend": False, "replyRef": None,
-                            "reason": reason if key or row.get("kind") in ("CC", "PI") else None}
+                            "reason": reason if key or row.get("kind") in ("CC", "PI", "OMP") else None}
 
 
 @dataclass(frozen=True)
@@ -129,7 +129,7 @@ class Snapshot:
         return [{k: v for k, v in row.items() if k not in private} for row in self.rows]
 
     def host_counts(self, host):
-        kind = {"claude": "CC", "pi": "PI", "codex": "CODEX", "dsh": "DSH"}.get(host)
+        kind = {"claude": "CC", "pi": "PI", "omp": "OMP", "codex": "CODEX", "dsh": "DSH"}.get(host)
         rows = [r for r in self.rows if kind and r["kind"] == kind
                 and (host != "codex" or r.get("conversationKey"))]
         blocked = Counter()

@@ -15,7 +15,7 @@ from urllib.parse import quote
 
 from . import mac_control as control
 
-HOSTS = ('claude', 'pi', 'dsh', 'codex')
+HOSTS = ('claude', 'pi', 'omp', 'dsh', 'codex')
 PROVIDERS = ('qwen', 'deepseek')
 SERVICE_ACTIONS = ('install', 'start', 'stop', 'restart')
 UNAVAILABLE = '后台服务暂不可用，请稍后重试'

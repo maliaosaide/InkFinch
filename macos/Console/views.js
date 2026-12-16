@@ -13,7 +13,7 @@
   const str = ui.str;
   const icon = ui.icon;
 
-  const WRITABLE_INTEGRATIONS = ['claude', 'pi', 'dsh', 'codex'];
+  const WRITABLE_INTEGRATIONS = ['claude', 'pi', 'omp', 'dsh', 'codex'];
   const REL_FALLBACK = {
     state: 'unavailable',
     detail: '未读取到版本信息。',

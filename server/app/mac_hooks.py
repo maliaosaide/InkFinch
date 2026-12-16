@@ -36,6 +36,14 @@ def pi_event(payload):
             'title': 'pi · ' + title, 'body': '点击返回原终端'}
 
 
+def omp_event(payload):
+    if not isinstance(payload, dict) or not all(payload.get(k) for k in ('pid', 'started', 'sessionId', 'turnId')):
+        return None
+    title = '出错' if payload.get('failed') else '已完成'
+    return {'id': 'omp:' + session_key(payload['turnId']), 'target': 'omp:' + pi_key(payload),
+            'title': 'OMP · ' + title, 'body': '点击返回原终端'}
+
+
 def _private_directory(home, create=False):
     folder = home / '.agentdesk/notify'
     if create:
