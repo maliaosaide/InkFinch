@@ -247,6 +247,33 @@ class SessionTests(unittest.TestCase):
         resumed, = collect.scan()
         self.assertEqual((resumed['id'], resumed['state'], resumed['finishedAt']), (row['id'], 'running', 0))
 
+    def test_dsh_live_running_session_outside_window_is_visible_without_old_reply(self):
+        folder = self.home / '.dsh/sessions/profile/session-background'
+        folder.mkdir(parents=True)
+        (folder / 'session.v4.jsonl.zstd').touch()
+        now = int(time.time())
+        old = (now - 3600) * 1000
+        events = [
+            {'type': 'session/title', 'time': old, 'data': {'title': '后台并行会话'}},
+            {'type': 'turn/start', 'time': old, 'data': {'turn': 1}},
+            {'type': 'assistant/message', 'time': old + 1, 'data': {'message': {'content': [{'type': 'text', 'text': '上一轮答案'}]}}},
+            {'type': 'turn/end', 'time': old + 2, 'data': {'turn': 1, 'reason': {'kind': 'completed'}}},
+        ]
+        with patch.object(collect.time, 'time', return_value=now), \
+                patch.object(collect, '_decompress', return_value='\n'.join(map(json.dumps, events))):
+            self.assertEqual(collect.scan(), [])       # 旧空闲历史不展示。
+            self.assertEqual(collect.scan(dsh_active=['session-other']), [])  # 只认宿主点名的会话。
+            row, = collect.scan(dsh_active=['session-background'])
+        self.assertEqual((row['title'], row['state'], row['turnId']), ('后台并行会话', 'running', '1'))
+        # 运行时说还在跑、日志还停在上一轮：不能把旧答案或旧完成时间当成这一轮。
+        self.assertEqual((row['detail'], row['snippet'], row['err'], row['finishedAt'], row.get('progress')),
+                         ('', '', '', 0, None))
+        self.assertNotIn('session-background', json.dumps({k: v for k, v in row.items() if k != 'conversationKey'}))
+        # 没有运行时确认时仍按原时间窗过滤，已结束的后台会话不会永久留在看板上。
+        with patch.object(collect.time, 'time', return_value=now), \
+                patch.object(collect, '_decompress', return_value='\n'.join(map(json.dumps, events))):
+            self.assertEqual(collect.scan(), [])
+
     def test_dsh_restored_history_and_empty_sessions_are_not_recent(self):
         now = int(time.time() * 1000)
         logs = {

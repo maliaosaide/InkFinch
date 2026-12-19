@@ -1,6 +1,6 @@
 {
   "name": "dsh-inkfinch",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "description": "墨雀与 DeepSeek Harness 桌面端的通知定位和原会话回复",
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -12,7 +12,6 @@
     "./cordis.patch.yml": "./cordis.patch.yml"
   },
   "files": ["index.js", "bridge.js", "client.js", "replies.js", "cordis.patch.yml"],
-  "engines": { "dsh": "0.3.0-rc.2 || 0.2.3-alpha.2 || 0.2.2-rc.1" },
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },
     "client": {

@@ -181,8 +181,11 @@ class BoardState:
 
             try:
                 loaded, active = self._codex.snapshot() if self._codex else ((), ())
+                # 插件新登记的运行中会话没有磁盘活动也要进入看板；空闲与否仍由回合和索引核对。
+                dsh_active = tuple(state["sessionId"] for state in self._replies.live_states().values()
+                                   if state["tool"] == "dsh" and state["state"] == "running")
                 raw = collect.scan(self._replies.conversation_key, codex_targets=targets,
-                                   codex_active=active, on_codex_busy=index_busy)
+                                   codex_active=active, on_codex_busy=index_busy, dsh_active=dsh_active)
                 rows = [dict(row) for row in raw]
             except Exception:
                 error = "采集暂时不可用"

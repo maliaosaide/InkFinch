@@ -76,18 +76,38 @@ test('only the claimed session receives a plain-text prompt and a matching event
   assert.equal(f.b.session.events.length, 0);
 });
 
-test('excluded or busy sessions do not register, disposal releases the exact lease', async t => {
+test('excluded sessions never register and disposal releases the exact lease', async t => {
   const f = await fixture(t);
   f.b.session.header.origin = 'subagent';
-  f.a.inbox.nextTurn.push({});
   await f.tick();
-  assert.equal(f.calls.length, 0);
-  f.a.inbox.nextTurn.length = 0;
-  await f.tick();
+  assert.deepEqual(f.calls.map(x => [x.path, x.sessionId]), [['/register', f.a.id]]);
   f.live.delete(f.a.id);
   await f.tick();
   assert.deepEqual(f.calls.map(x => x.path), ['/register', '/unregister']);
   assert.equal(f.calls[1].instanceId, f.a.id);
+});
+
+test('a background running session registers for visibility but cannot claim or receive a prompt', async t => {
+  const f = await fixture(t);
+  f.b.session.header.origin = 'subagent';
+  f.a.status = 'running';
+  f.a.inbox.nextTurn.push({});
+  await f.tick();
+  assert.equal(f.calls.length, 1);
+  assert.deepEqual({path: f.calls[0].path, tool: f.calls[0].tool, sessionId: f.calls[0].sessionId,
+    idle: f.calls[0].idle, turnId: f.calls[0].turnId}, {path: '/register', tool: 'dsh',
+    sessionId: f.a.id, idle: false, turnId: '0'});
+  // 即使服务端错误地返回了一条待领取消息，插件也必须按此刻的运行态拒绝交付。
+  f.poll(() => f.claim);
+  await f.tick();
+  assert.equal(f.prompts.length, 0);
+  assert.equal(f.calls.find(x => x.path === '/ack').outcome, 'rejected');
+  // 同一后台会话跑完后仍是同一个租约，状态更新为空闲后才可以领取。
+  f.a.status = 'idle';
+  f.a.inbox.nextTurn.length = 0;
+  await f.tick();
+  assert.equal(f.prompts.length, 1);
+  assert.equal(f.prompts[0].sessionId, f.a.id);
 });
 
 test('recheck the exact agent, turn, archive, queues and deadline after claiming', async t => {

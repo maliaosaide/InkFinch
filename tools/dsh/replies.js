@@ -73,7 +73,7 @@ export function createReplies(ctx, socketPath) {
     if (!view) return release(agent);
     let lease = leases.get(agent);
     if (!lease) {
-      if (!view.idle) return;
+      // 运行中的会话也登记，只用于看板展示并行进度；空闲状态才可能领取消息。
       lease = await post(socketPath, '/register', {tool: 'dsh', sessionId: agent.id, ...view});
       leases.set(agent, lease);
       if (closed) await release(agent);

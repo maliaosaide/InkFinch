@@ -14,7 +14,7 @@
 | 用语音回复 Claude Code 的原会话 | [Claude Code Mod](#claude-code-mod) + 已配对的墨雀服务 |
 | 用语音回复 pi 的原会话 | [pi CLI 扩展](#pi-cli) + 已配对的墨雀服务 |
 | 用语音回复 OMP 的原会话 | [OMP 扩展](#omp) + 已配对的墨雀服务 |
-| 用语音回复 DSH 的原会话 | [DSH 桌面版插件 0.2.0](#dsh-桌面版) + 已配对的墨雀服务 |
+| 用语音回复 DSH 的原会话 | [DSH 桌面版插件 0.2.2](#dsh-桌面版) + 已配对的墨雀服务 |
 | 用语音回复 Codex 桌面会话 | [启用本机共享 App Server](../macos/README.md#codex-桌面版语音回复) |
 
 Mac 通知需要运行 [InkFinch.app](../macos/README.md)，安装位置为 `~/Applications/InkFinch.app`。定位只切换到已确认的会话，不向终端发送文字。下面的源码命令都从仓库根目录执行。

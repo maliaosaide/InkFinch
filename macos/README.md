@@ -48,7 +48,7 @@ Mac 应用和本机命令通过回环管理接口使用后台的设备授权、�
 1. 打开本次构建的 InkFinch.app，在「维护」安装或更新后台服务。已安装旧版的机器也要更新后台。
 2. 在「语音识别」选择本机 Qwen3-ASR 1.7B。首次安装会下载约 2.5 GB 的 MLX 8 位模型，需 Apple Silicon 和 Python 3.12。源码目录已有模型时，在项目根目录执行 `bash scripts/setup-asr.sh` 可直接复用。也可用 `--model 目录` 指定已下载的模型，或用 `--download` 下载。
 3. 在「手机与设备」发起配对。手机上扫描局域网或填写 Mac 地址，点「连接」。确认两端指纹一致后输入六位码。配对完成后检查设备列表。手机统一使用 HTTPS 8100，授权可在「手机与设备」中撤销。
-4. 一次性安装 [Claude Code Mod](../tools/claude/README.md#安装)、[pi 扩展](../tools/README.md#pi-cli)、[OMP 扩展](../tools/omp/README.md) 或 [DSH 桌面版插件 0.2.0](../tools/dsh/README.md)。以后照常启动 `claude`、`pi`、`omp` 或 DSH，宿主自动加载，不用额外参数。Codex 桌面版按下节启用共享服务。服务确认会话空闲且可接收输入后，手机显示麦克风。
+4. 一次性安装 [Claude Code Mod](../tools/claude/README.md#安装)、[pi 扩展](../tools/README.md#pi-cli)、[OMP 扩展](../tools/omp/README.md) 或 [DSH 桌面版插件 0.2.2](../tools/dsh/README.md)。以后照常启动 `claude`、`pi`、`omp` 或 DSH，宿主自动加载，不用额外参数。Codex 桌面版按下节启用共享服务。服务确认会话空闲且可接收输入后，手机显示麦克风。
 
 **可选 DeepSeek**　在 macOS「钥匙串访问」中新建通用密码，服务名称填 `InkFinch.DeepSeek`，密码填 DeepSeek API Key。手动运行服务时也可通过进程环境传入 `INKFINCH_DEEPSEEK_API_KEY` 或 `DEEPSEEK_API_KEY`。在 Mac 应用切换后，手机还需单独同意。该模式会把整段录音发给 DeepSeek，按音频时长计费。本地识别失败时不会自动转云端。[官方说明](https://api-docs.deepseek.com/zh-cn/guides/asr/)
 
@@ -75,7 +75,7 @@ bash scripts/open-codex.sh
 
 使用新版 Mac 安装包时可改用 `bash ~/Applications/InkFinch.app/Contents/Resources/scripts/open-codex.sh`。脚本优先使用 `/Applications/ChatGPT.app`，其次是 `/Applications/Codex.app`，不要求 `codex` 在 PATH 中。它用应用内置的 CLI 启动或复用共享服务，只为这次启动设置 `CODEX_APP_SERVER_WS_URL`，通过 `ws+unix://localhost` 连接 `~/.codex/app-server-control/app-server-control.sock`，不开放 TCP 端口。需要默认的 `~/.codex` 目录。下次按平时的方式打开应用即可恢复原启动方式；脚本不会停止已运行的任务或守护进程。
 
-打开一个未归档的本地用户会话，等当前回合结束。共享 App Server 仍加载的会话不受 30 分钟限制；未加载的会话只在近 30 分钟内保留只读展示。墨雀从 `~/Library/Logs/com.openai.codex` 核对本次启动的本地 WebSocket 连接成功事件，再向宿主核对线程已加载、空闲、末轮与看板一致。满足这些条件后手机才显示麦克风，已送达表示宿主已接收新回合。
+打开一个未归档的本地用户会话，等当前回合结束。后台并行运行的主会话由本地索引中的 `inProgress` 回合保留在看板上，不要求它正被窗口展示或被共享连接加载，也不受 30 分钟限制；索引里已经结束、但未被共享服务加载的会话只在近 30 分钟内保留只读展示。运行中的会话只展示状态，不提供麦克风。墨雀从 `~/Library/Logs/com.openai.codex` 核对本次启动的本地 WebSocket 连接成功事件，再向宿主核对线程已加载、空闲、末轮与看板一致。满足这些条件后手机才显示麦克风，已送达表示宿主已接收新回合。
 
 如果仍然只读，先看桌面日志中 `hostId=local` 且 `next=connected` 的记录：`transport=stdio` 表示没有共享连接，确认完全退出后再用脚本启动；`transport=websocket` 且 `initialized=true` 时再核对是否已打开目标会话。桌面日志不可读、版本不兼容、线程未加载时，墨雀不会主动恢复或接管会话。
 

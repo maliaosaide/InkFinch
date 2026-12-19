@@ -104,7 +104,7 @@ class CodexDesktopTests(unittest.TestCase):
             self.assertNotIn('private-desktop-id', str(data))
             self.assertNotIn('private-turn-id', str(data))
 
-    def test_only_recent_or_runtime_active_threads_appear_using_index_provenance(self):
+    def test_only_recent_running_or_runtime_active_threads_appear_using_index_provenance(self):
         self.setup_databases()
         recent, old, busy, race = 'id-recent', 'id-old', 'id-busy', 'id-race'
         self.add_thread(recent)
@@ -119,9 +119,11 @@ class CodexDesktopTests(unittest.TestCase):
         self.add_thread(race, age=3600)
         self.item(race, 'one', 2, 'agentMessage', 'old reply')
         self.history.execute("UPDATE thread_turns SET status='failed' WHERE thread_id=?", (race,))
-        # 旧的空闲线程即使仍在 loaded 列表里也不该出现；窗口外只有宿主确认 active 的线程才保留。
-        self.assertEqual(len(collect.scan()), 1)
-        self.assertEqual(len(collect.scan(codex_active=())), 1)
+        # 旧的空闲线程即使仍在 loaded 列表里也不该出现；后台并行运行的主会话由索引 inProgress 保留，
+        # 不需要等共享连接加载，也不受 30 分钟时间窗限制。
+        self.assertEqual({r['title'] for r in collect.scan()}, {'same title'})
+        self.assertEqual(len(collect.scan()), 2)
+        self.assertEqual(len(collect.scan(codex_active=())), 2)
         # 本地索引还没写入新回合时，运行时的 active 也不能把上一轮答案或失败标记带出来。
         targets = []
 
@@ -151,6 +153,23 @@ class CodexDesktopTests(unittest.TestCase):
             self.assertNotIn('old reply', str(data))
             for tid in active | {old}:
                 self.assertNotIn(tid, str(data))
+
+    def test_indexed_running_thread_not_loaded_is_visible_but_not_a_voice_target(self):
+        self.setup_databases()
+        self.add_thread('background', age=7200)
+        self.item('background', 'one', 2, 'agentMessage', '旧答案')
+        self.add_turn('background', 'two', 3, 'inProgress', self.now - 1800)
+        self.history.execute("UPDATE thread_turns SET completed_at=NULL WHERE thread_id='background' AND turn_id='two'")
+        targets = []
+        rows = collect.scan(lambda tool, sid: 'opaque-' + tool, codex_targets=targets, codex_active=())
+        row, = rows
+        self.assertEqual((row['state'], row['title'], row['finishedAt'], row['detail'], row['err']),
+                         ('running', 'same title', 0, '', ''))
+        target, = targets
+        self.assertEqual((target['threadId'], target['desktopTurnId'], target['state']),
+                         ('background', 'two', 'running'))
+        # 仅索引可见不等于可投递：没有宿主加载确认时不会成为空闲录音目标。
+        self.assertNotIn('background', json.dumps(rows))
 
     def test_active_progress_and_only_the_current_unanswered_question(self):
         self.setup_databases()

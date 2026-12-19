@@ -389,7 +389,9 @@ class ReplyService:
                 key = instance["conversationKey"]
                 out[key] = {"canRecord": True, "canSend": ready, "replyRef": instance["replyRef"],
                             "turnRevision": instance["turnId"], "reason": reason}
-                live[key] = {"tool": instance["tool"], "state": instance["state"], "turnId": instance["turnId"],
+                # sessionId 只留在本机看板采集使用，不进入任何给手机的行。
+                live[key] = {"tool": instance["tool"], "sessionId": instance["sessionId"],
+                             "state": instance["state"], "turnId": instance["turnId"],
                              "outcome": instance.get("outcome"), "kind": instance.get("kind")}
             return out, live
 

@@ -446,10 +446,12 @@ def _legacy_transcript(agent):
     return match
 
 
-def scan(conversation_key=None, *, codex_targets=None, codex_active=(), on_codex_busy=None):
+def scan(conversation_key=None, *, codex_targets=None, codex_active=(), on_codex_busy=None, dsh_active=()):
     """采集全部会话。调用方提供 conversation_key(tool, sessionId) 时，为有真实会话 ID 的行附上 conversationKey。
-    codex_active 是 Codex 宿主确认运行时 status.type=active 的线程 ID，只用来保留仍在进行的主会话。"""
+    codex_active 是 Codex 宿主确认运行时 status.type=active 的线程 ID，只用来保留仍在进行的主会话。
+    dsh_active 是 DSH 插件确认正在运行的普通会话 ID，用来保留并行运行、但日志暂时未落盘或已超出时间窗的会话。"""
     now = time.time()
+    dsh_live = frozenset(dsh_active)
     rows = []
     pmap, detached = _pane_map()
 
@@ -545,12 +547,16 @@ def scan(conversation_key=None, *, codex_targets=None, codex_active=(), on_codex
                 f = sdir / "session.v4.jsonl.zstd"
                 if not f.is_file():
                     continue
+                live = sdir.name in dsh_live
                 st = f.stat()
-                if st.st_mtime < dsh_cutoff:  # 仅用于跳过旧文件，避免每轮解压全部历史。
+                if not live and st.st_mtime < dsh_cutoff:  # 仅用于跳过旧文件，避免每轮解压全部历史。
                     continue
                 state, ts, title, snippet, cwd, err, turn_id, finished_at, extra = _cached(str(f), st, parse_dsh, f)
-                if not ts or ts < dsh_cutoff * 1000:
+                if not live and (not ts or ts < dsh_cutoff * 1000):
                     continue
+                if live and state not in ("running", "waiting"):
+                    # 宿主确认这一轮仍在运行，但日志还停在上一轮：不能展示旧答案或把它当空闲。
+                    state, snippet, err, finished_at, extra = "running", "", "", 0, {}
                 entry = {"id": "dsh:" + sha256(os.fsencode(sdir)).hexdigest()[:16],
                          "kind": "DSH", "tty": "", "cwd": cwd, "title": title or "(未命名)",
                          "state": state, "pending": [], "subs": [], "err": err,

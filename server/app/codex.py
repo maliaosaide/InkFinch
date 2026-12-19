@@ -41,6 +41,9 @@ WHERE {_DESKTOP_THREADS}
 # 仅出现在 loaded 列表里的空闲历史线程不是活动，不能据此补行。
 _RECENT = "t.updated_at >= :since AND (r.completed_at IS NULL OR r.completed_at >= :since)"
 _ACTIVE = "t.id IN (SELECT value FROM json_each(:active))"
+# 索引里最新回合仍在进行的主会话不限更新时间：后台并行运行、没被前台展示或共享连接加载时也要显示。
+# 仅用于看板展示；录音资格仍须宿主确认同一线程已加载、空闲且末轮一致。
+_RUNNING = "r.status = 'inProgress'"
 
 # 通知用：时间窗内每个已结束的回合各一行，两次轮询之间连着完成多轮、或直接失败都不会漏。
 # 只取状态和时间，不碰 thread_items 里的消息正文。
@@ -70,12 +73,12 @@ def _thread_title(name, title, cwd):
 
 
 def desktop_rows(home, since, snippet_max, detail_max, conversation_key=None, targets=None, active=(), on_busy=None):
-    """active 是 App Server 确认运行时 status.type=active 的线程 ID。最近没索引活动、
-    但仍在运行或等待输入的主会话也一并给出；空闲的 loaded 历史线程不算。
-    来源、归属、归档和公开内容仍只认本地索引。"""
+    """active 是 App Server 确认运行时 status.type=active 的线程 ID。索引确认仍在运行的主会话、
+    或运行时 active 的会话，即使最近没有索引活动或没被共享连接加载也一并给出；
+    空闲的 loaded 历史线程不算。来源、归属、归档和公开内容仍只认本地索引。"""
     active = frozenset(active)
     params = {'since': since}
-    window = _RECENT
+    window = f"({_RECENT}) OR {_RUNNING}"
     if active:
         params['active'] = json.dumps(sorted(active))
         window += " OR " + _ACTIVE
