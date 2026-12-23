@@ -21,7 +21,7 @@ Mac 通知需要运行 [InkFinch.app](../macos/README.md)，安装位置为 `~/A
 
 ## VS Code
 
-下载 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.9.3/inkfinch.terminal-focus-0.0.1.vsix)。在 VS Code 的扩展面板菜单中选择「从 VSIX 安装」，选中下载的文件。扩展声明支持 VS Code `^1.150.0`，只在本地窗口启用；首次跳转可能需要确认打开扩展链接。
+下载 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.9.4/inkfinch.terminal-focus-0.0.1.vsix)。在 VS Code 的扩展面板菜单中选择「从 VSIX 安装」，选中下载的文件。扩展声明支持 VS Code `^1.150.0`，只在本地窗口启用；首次跳转可能需要确认打开扩展链接。
 
 ```bash
 python3 scripts/build-vscode-extension.py

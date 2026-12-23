@@ -4,7 +4,7 @@
 
 ## 安装
 
-在 VS Code 的扩展面板选择「从 VSIX 安装」，打开 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.9.3/inkfinch.terminal-focus-0.0.1.vsix)。当前清单要求 VS Code `^1.150.0`。还需要运行[墨雀 Mac App](../../macos/README.md#通知定位)，并按工具类型配置 Claude Hook 或 pi 扩展。AGY 无需安装自己的插件。
+在 VS Code 的扩展面板选择「从 VSIX 安装」，打开 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.9.4/inkfinch.terminal-focus-0.0.1.vsix)。当前清单要求 VS Code `^1.150.0`。还需要运行[墨雀 Mac App](../../macos/README.md#通知定位)，并按工具类型配置 Claude Hook 或 pi 扩展。AGY 无需安装自己的插件。
 
 ## 协议
 

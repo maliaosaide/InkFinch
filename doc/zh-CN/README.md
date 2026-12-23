@@ -139,7 +139,7 @@ Agent 明确要求选择、确认或输入时，会话跳到最前面，手机�
 
 ## 语音回复
 
-手机与 Mac 只需配对一次。看板、后台通知、录音转写和原会话回复共用 HTTPS 连接。可以在手机上录音、核稿，点「发送」回复 Claude Code、pi、OMP、DSH 或 Codex 桌面会话。OMP 与 pi 需要各自的扩展，DSH 需要 0.2.0 插件，Codex 桌面版需要使用共享 App Server。默认使用 Mac 本机的 Qwen3-ASR，选择 DeepSeek 并单独同意后才会将录音发送至云端计费。[Mac 配置](../../macos/README.md#语音回复) · [Android 操作](../../android/README.md#语音回复)
+手机与 Mac 只需配对一次。看板、后台通知、录音转写和原会话回复共用 HTTPS 连接。可以在手机上录音、核稿，点「发送」回复 Claude Code、pi、OMP、DSH 或 Codex 桌面会话。OMP 与 pi 需要各自的扩展，DSH 需要 0.2.2 插件，Codex 桌面版需要使用共享 App Server。默认使用 Mac 本机的 Qwen3-ASR，选择 DeepSeek 并单独同意后才会将录音发送至云端计费。[Mac 配置](../../macos/README.md#语音回复) · [Android 操作](../../android/README.md#语音回复)
 
 ## 快速开始
 
@@ -153,7 +153,7 @@ Agent 明确要求选择、确认或输入时，会话跳到最前面，手机�
 
 **方式 A：Mac 应用（推荐，Apple Silicon + macOS 13+）**
 
-1. 从 [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.3) 下载并解压 `InkFinch-macOS-arm64.zip`，或在项目根目录运行 `bash scripts/build-mac-app.sh` 使用 `build/macos/InkFinch.app`。
+1. 从 [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.4) 下载并解压 `InkFinch-macOS-arm64.zip`，或在项目根目录运行 `bash scripts/build-mac-app.sh` 使用 `build/macos/InkFinch.app`。
 2. 把 `InkFinch.app` 放进 `~/Applications/`。后面的命令都按这个位置写；放到 `/Applications/` 也能用，但路径要相应替换。
 3. 打开 `InkFinch.app`。如果 macOS 提示无法验证开发者，按[常见问题](#常见问题)处理，不要关闭系统安全检查。
 4. 进入主窗口的「维护」，安装后台服务。首次安装会联网创建 Python 环境，通常需要几分钟。
@@ -186,7 +186,7 @@ brew install tmux   # tmux 窗格
 
 ### 2. 安装 Android App 并配对
 
-1. 从 [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.3) 下载正式签名的 `InkFinch-0.9.3.apk`，或在项目根目录运行 `bash scripts/build-apk.sh` 后，将生成的 `android/app/build/outputs/apk/InkFinch.apk` 传到设备。自行构建设备包需要按[Android 文档](../../android/README.md#从源码构建)在本机配置正式签名。
+1. 从 [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.4) 下载正式签名的 `InkFinch-0.9.4.apk`，或在项目根目录运行 `bash scripts/build-apk.sh` 后，将生成的 `android/app/build/outputs/apk/InkFinch.apk` 传到设备。自行构建设备包需要按[Android 文档](../../android/README.md#从源码构建)在本机配置正式签名。
 2. 用文件管理器打开 APK 安装。Android 可能提示「允许来自此来源的应用」，按系统提示允许本次安装。正式版使用项目的发布签名；如果设备上还装着旧版测试签名客户端，请先卸载一次再安装正式版。
 3. 在 Mac 应用的「手机与设备」发起配对。窗口会显示局域网地址、证书指纹和六位配对码。只装后台时，在 Mac 终端运行以下命令。
 
@@ -206,7 +206,7 @@ brew install tmux   # tmux 窗格
 
 #### 3.1 VS Code 扩展（Claude Code / pi / agy 回终端）
 
-1. 下载 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.9.3/inkfinch.terminal-focus-0.0.1.vsix)。
+1. 下载 [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.9.4/inkfinch.terminal-focus-0.0.1.vsix)。
 2. 打开 VS Code，进入扩展面板，点右上角 `...` →「从 VSIX 安装」，选择刚下载的文件。
 3. 扩展要求 VS Code `^1.150.0`；版本太老先升级 VS Code。首次从通知跳转时，VS Code 可能要求确认打开链接，允许即可。
 
@@ -331,7 +331,7 @@ python3 scripts/build-vscode-extension.py
 - [VS Code 扩展](../../tools/vscode/README.md)：终端定位协议、安装与卸载。
 - [DSH 桌面版插件](../../tools/dsh/README.md)：安装、备份与卸载。
 - [pi 扩展](../../tools/README.md#pi-cli)：文件位置、`/reload` 和兼容版本。
-- [发布附件及 SHA-256 校验文件](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.3)：APK、macOS App 和插件。
+- [发布附件及 SHA-256 校验文件](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.4)：APK、macOS App 和插件。
 
 ## 友情链接
 

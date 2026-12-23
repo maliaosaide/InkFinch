@@ -11,8 +11,8 @@
   <dict><key>NSAllowsLocalNetworking</key><true/></dict>
   <key>CFBundleIconFile</key><string>InkFinch.icns</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleVersion</key><string>12</string>
-  <key>CFBundleShortVersionString</key><string>0.9.3</string>
+  <key>CFBundleVersion</key><string>13</string>
+  <key>CFBundleShortVersionString</key><string>0.9.4</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict>

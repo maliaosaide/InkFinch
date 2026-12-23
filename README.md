@@ -139,7 +139,7 @@ All plugins live under [`tools/`](tools/README.md) in this repo; see the [plugin
 
 ## Voice replies
 
-Pair the phone and Mac once. The board, notifications, transcription and replies share one HTTPS service. Dictate, edit and confirm a follow-up in Claude Code, pi, OMP, DeepSeek Harness or Codex desktop. OMP and pi use their own extensions; DSH needs the 0.2.0 plugin. Codex desktop needs to share its local App Server with InkFinch. Speech recognition uses Qwen3-ASR on Apple Silicon by default. DeepSeek cloud recognition requires a separate opt-in and sends the recording to DeepSeek for paid transcription. [Mac setup](macos/README.md#语音回复) · [Android setup](android/README.md#语音回复)
+Pair the phone and Mac once. The board, notifications, transcription and replies share one HTTPS service. Dictate, edit and confirm a follow-up in Claude Code, pi, OMP, DeepSeek Harness or Codex desktop. OMP and pi use their own extensions; DSH needs the 0.2.2 plugin. Codex desktop needs to share its local App Server with InkFinch. Speech recognition uses Qwen3-ASR on Apple Silicon by default. DeepSeek cloud recognition requires a separate opt-in and sends the recording to DeepSeek for paid transcription. [Mac setup](macos/README.md#语音回复) · [Android setup](android/README.md#语音回复)
 
 ## Quick start
 
@@ -153,7 +153,7 @@ This is a one-time setup. The background service reads local AI tool session rec
 
 **Option A: Mac app (recommended, Apple Silicon + macOS 13+)**
 
-1. Download `InkFinch-macOS-arm64.zip` from [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.3) and unzip it, or run `bash scripts/build-mac-app.sh` in the project root to build `build/macos/InkFinch.app`.
+1. Download `InkFinch-macOS-arm64.zip` from [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.4) and unzip it, or run `bash scripts/build-mac-app.sh` in the project root to build `build/macos/InkFinch.app`.
 2. Put `InkFinch.app` in `~/Applications/`. The paths below assume this location; `/Applications/` also works, but adjust paths accordingly.
 3. Open `InkFinch.app`. If macOS says it can't verify the developer, follow the [FAQ](#faq); don't disable system security checks.
 4. Open 「维护」 (Maintenance) in the main window and install the background service. The first install creates a Python environment and needs network access; it usually takes a few minutes.
@@ -186,7 +186,7 @@ brew install tmux   # tmux panes
 
 ### 2. Install the Android app and pair
 
-1. Download the release-signed `InkFinch-0.9.3.apk` from [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.3), or run `bash scripts/build-apk.sh` locally and copy `android/app/build/outputs/apk/InkFinch.apk` to the phone. Building it yourself requires a local release signing configuration described in the [Android docs](android/README.md#从源码构建).
+1. Download the release-signed `InkFinch-0.9.4.apk` from [GitHub Releases](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.4), or run `bash scripts/build-apk.sh` locally and copy `android/app/build/outputs/apk/InkFinch.apk` to the phone. Building it yourself requires a local release signing configuration described in the [Android docs](android/README.md#从源码构建).
 2. Open the APK from a file manager to install it. Android may ask to "allow apps from this source"; allow it for this install. Release builds use the project's formal signing key; if an older test-signed build is installed, uninstall it once before installing this client.
 3. Start pairing under 「手机与设备」 (Phones and Devices) in the Mac app to display the Mac address, certificate fingerprint and six-digit code. With just the background service, run the following commands on the Mac.
 
@@ -206,7 +206,7 @@ This step requires the Mac app (Option A); if you only installed the background 
 
 #### 3.1 VS Code extension (return to the terminal for Claude Code / pi / agy)
 
-1. Download [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.9.3/inkfinch.terminal-focus-0.0.1.vsix).
+1. Download [inkfinch.terminal-focus-0.0.1.vsix](https://github.com/maliaosaide/InkFinch/releases/download/v0.9.4/inkfinch.terminal-focus-0.0.1.vsix).
 2. Open VS Code, go to the Extensions view, click the `...` menu → "Install from VSIX...", and choose the downloaded file.
 3. The extension requires VS Code `^1.150.0`; upgrade VS Code if yours is older. The first jump may ask you to confirm opening the link; allow it.
 
@@ -331,7 +331,7 @@ Build, install, and test commands live in the per-component docs; this is an ind
 - [VS Code extension](tools/vscode/README.md): terminal-focus protocol, install, and uninstall.
 - [DSH desktop plugin](tools/dsh/README.md): install, backup, and uninstall.
 - [pi extension](tools/README.md#pi-cli): file location, `/reload`, and compatibility.
-- [Release assets and SHA-256 checksums](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.3): APK, macOS app, and plugins.
+- [Release assets and SHA-256 checksums](https://github.com/maliaosaide/InkFinch/releases/tag/v0.9.4): APK, macOS app, and plugins.
 
 ## Friendly links
 
