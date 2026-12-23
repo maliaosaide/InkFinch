@@ -88,6 +88,65 @@ class CodexDesktopTests(unittest.TestCase):
             self.assertEqual(bool(row['err']), status == 'failed')
             self.assertEqual(bool(row['finishedAt']), status != 'interrupted')
 
+    def test_segmented_rollout_keeps_thread_identity_and_finishes_on_the_current_turn(self):
+        self.setup_databases()
+        tid = '0195f0aa-1111-7111-8111-00000000000a'
+        segment = '0195f0aa-2222-7222-8222-00000000000b'
+        self.add_thread(tid, age=7200)
+        self.item(tid, 'one', 2, 'agentMessage', 'old reply')
+        self.state.execute('ALTER TABLE threads ADD COLUMN rollout_path TEXT')
+        path = f'/sessions/rollout-2026-12-18T20-47-26-{tid}_{segment}.jsonl'
+        self.state.execute('UPDATE threads SET rollout_path=?', (path,))
+        self.history.execute("INSERT INTO thread_turns VALUES (?,'current',3,'inProgress',?,NULL)",
+                             (segment, self.now - 3300))
+        self.history.execute("INSERT INTO thread_items VALUES (?,'current',4,'commandExecution',?)",
+                             (segment, '{"status":"completed"}'))
+        self.history.execute("INSERT INTO thread_items VALUES (?,'current',5,'mcpToolCall',?)",
+                             (segment, '{"status":"inProgress"}'))
+        running, = collect.scan()
+        self.assertEqual(running['state'], 'running')
+        self.assertEqual(running['progress']['completedTools'], 1)
+        self.assertEqual(running['progress']['phase'], '正在调用工具')
+        self.assertEqual((running['detail'], running['finishedAt']), ('', 0))
+
+        self.item(segment, 'current', 6, 'agentMessage', 'final reply')
+        self.history.execute("UPDATE thread_turns SET status='completed', completed_at=? WHERE thread_id=?",
+                             (self.now, segment))
+        targets = []
+        with patch.object(collect.time, 'time', return_value=self.now + 1800):
+            done, = collect.scan(lambda tool, sid: 'opaque', codex_targets=targets)
+        self.assertEqual((done['id'], done['turnId']), (running['id'], running['turnId']))
+        self.assertEqual((done['state'], done['detail'], done['finishedAt']),
+                         ('idle', 'final reply', self.now * 1000))
+        self.assertEqual((targets[0]['threadId'], targets[0]['desktopTurnId']), (tid, 'current'))
+        self.assertNotIn(tid, str(done))
+        self.assertNotIn(segment, str(done))
+        self.assertEqual(desktop_completions(self.home, self.now), [
+            dict(thread_id=tid, turn_id='current', completed_at=self.now, title='same title', failed=False)])
+        self.assertEqual([t['turn_id'] for t in desktop_completions(self.home, 0)], ['one', 'current'])
+        self.state.execute('UPDATE threads SET updated_at=?', (self.now + 1801,))
+        with patch.object(collect.time, 'time', return_value=self.now + 1801):
+            self.assertEqual(collect.scan(), [])
+
+    def test_rollout_segment_must_belong_to_this_thread_and_not_be_another_thread(self):
+        self.setup_databases()
+        tid = '0195f0aa-1111-7111-8111-00000000000a'
+        other = '0195f0aa-2222-7222-8222-00000000000b'
+        segment = '0195f0aa-3333-7333-8333-00000000000c'
+        self.add_thread(tid)
+        self.add_thread(other, source='subagent')
+        self.add_turn(segment, 'foreign', 2, 'failed', self.now)
+        self.item(tid, 'one', 2, 'agentMessage', 'original')
+        self.state.execute('ALTER TABLE threads ADD COLUMN rollout_path TEXT')
+        for suffix in (f'{other}_{segment}', f'{tid}_{other}', f'{tid}_invalid', tid):
+            with self.subTest(suffix=suffix):
+                path = f'/sessions/rollout-2026-12-18T20-47-26-{suffix}.jsonl'
+                self.state.execute('UPDATE threads SET rollout_path=? WHERE id=?', (path, tid))
+                row, = collect.scan()
+                self.assertEqual(row['detail'], 'original')
+                turn, = desktop_completions(self.home, self.now)
+                self.assertEqual((turn['thread_id'], turn['turn_id']), (tid, 'one'))
+
     def test_voice_targets_keep_host_ids_out_of_both_board_responses(self):
         self.setup_databases()
         self.add_thread('private-desktop-id')

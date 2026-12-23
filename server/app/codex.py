@@ -1,6 +1,7 @@
 """Codex 桌面端：只读本地会话索引、最新回合和已结束回合，不把 app-server 当成会话。"""
 
 import json
+import re
 import sqlite3
 from contextlib import closing, contextmanager
 from hashlib import sha256
@@ -9,49 +10,77 @@ from pathlib import Path
 from .progress import activity
 
 
-# 看板和完成通知认同一批会话：Codex 桌面端里用户自己的、未归档的线程；子任务和其他来源不算。
-_DESKTOP_THREADS = "t.originator = 'Codex Desktop' AND t.thread_source = 'user' AND t.archived = 0"
+# Codex 续写历史分段时，rollout 文件名同时包含桌面线程 ID 和当前分段 ID。
+# 只解析索引里的文件名，不打开会话文件。分段 ID 仅用于读取回合和消息。
+_UUID = r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+_SEGMENT = re.compile(r'rollout-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-' rf'({_UUID})_({_UUID})\.jsonl')
+
+
+def _rollout_segment(thread_id, path):
+    if isinstance(path, str) and '_' in path:
+        match = _SEGMENT.fullmatch(Path(path).name)
+        if match and match[1] == thread_id:
+            return match[2]
+    return None
+
+
+def _desktop_threads(db):
+    """看板和通知以未归档的桌面主线程为准。旧索引或新分段尚未写入时沿用原 ID。"""
+    history_id = 't.id'
+    if any(c['name'] == 'rollout_path' for c in db.execute('PRAGMA table_info(threads)')):
+        db.create_function('rollout_segment', 2, _rollout_segment, deterministic=True)
+        # 分段不能借用另一条独立线程（包括归档和子任务）的记录。
+        history_id = """COALESCE((
+            SELECT h.thread_id FROM history.thread_turns h
+            WHERE h.thread_id = rollout_segment(t.id, t.rollout_path)
+              AND NOT EXISTS (SELECT 1 FROM threads owner WHERE owner.id = h.thread_id)
+            LIMIT 1
+        ), t.id)"""
+    return f"""
+    WITH desktop AS (
+        SELECT t.id, t.name, t.title, t.cwd, t.updated_at, {history_id} AS history_id
+        FROM threads t
+        WHERE t.originator = 'Codex Desktop' AND t.thread_source = 'user' AND t.archived = 0
+    )
+    """
+
 
 # 只读最新一轮的可见回复。新回合还没输出时，不能把上一轮的答案带过来。
-# {window} 由调用方填：最近有活动的，或 App Server 确认运行时 active 的（不限时间）。
-_DESKTOP_TURNS = f"""
+_DESKTOP_TURNS = """
 SELECT t.id, t.name, t.title, t.cwd, r.turn_id, r.status, r.completed_at,
        r.started_at, t.updated_at,
        (SELECT item_json FROM history.thread_items
-        WHERE thread_id = t.id AND turn_id = r.turn_id AND item_type = 'agentMessage'
+        WHERE thread_id = r.thread_id AND turn_id = r.turn_id AND item_type = 'agentMessage'
         ORDER BY rollout_ordinal DESC LIMIT 1) AS message,
        CASE WHEN r.status='inProgress' THEN (
          SELECT json_object('type', item_type, 'ordinal', rollout_ordinal,
                             'status', CASE WHEN json_valid(item_json) THEN json_extract(item_json, '$.status') END)
-         FROM history.thread_items WHERE thread_id=t.id AND turn_id=r.turn_id
+         FROM history.thread_items WHERE thread_id=r.thread_id AND turn_id=r.turn_id
          ORDER BY rollout_ordinal DESC LIMIT 1) END AS latest,
        CASE WHEN r.status='inProgress' THEN (
-         SELECT COUNT(*) FROM history.thread_items WHERE thread_id=t.id AND turn_id=r.turn_id
+         SELECT COUNT(*) FROM history.thread_items WHERE thread_id=r.thread_id AND turn_id=r.turn_id
            AND item_type IN ('commandExecution','mcpToolCall','fileChange','collabAgentToolCall')
            AND json_valid(item_json) AND json_extract(item_json, '$.status') IN ('completed','failed')) END AS completed_tools
-FROM threads t JOIN history.thread_turns r ON r.thread_id = t.id AND r.turn_id = (
-    SELECT turn_id FROM history.thread_turns WHERE thread_id = t.id
+FROM desktop t JOIN history.thread_turns r ON r.thread_id = t.history_id AND r.turn_id = (
+    SELECT turn_id FROM history.thread_turns WHERE thread_id = t.history_id
     ORDER BY rollout_ordinal DESC LIMIT 1
 )
-WHERE {_DESKTOP_THREADS}
-  AND ({{window}})
+WHERE {window}
 """
 
-# 最近有活动的线程；运行时 active 的线程由宿主快照按 ID 补进来，两条路径同样受归属和归档过滤。
-# 仅出现在 loaded 列表里的空闲历史线程不是活动，不能据此补行。
-_RECENT = "t.updated_at >= :since AND (r.completed_at IS NULL OR r.completed_at >= :since)"
+# 从回合结束计时，线程元数据更新滞后或改名都不能改变保留时长。仅加载的空闲线程不算活动。
+_RECENT = "COALESCE(r.completed_at, t.updated_at) >= :since"
 _ACTIVE = "t.id IN (SELECT value FROM json_each(:active))"
 # 索引里最新回合仍在进行的主会话不限更新时间：后台并行运行、没被前台展示或共享连接加载时也要显示。
 # 仅用于看板展示；录音资格仍须宿主确认同一线程已加载、空闲且末轮一致。
 _RUNNING = "r.status = 'inProgress'"
 
 # 通知用：时间窗内每个已结束的回合各一行，两次轮询之间连着完成多轮、或直接失败都不会漏。
-# 只取状态和时间，不碰 thread_items 里的消息正文。
-_DESKTOP_COMPLETIONS = f"""
+# 两次轮询间可能切换分段，原 ID 下刚结束的回合也要读取。只取状态和时间，不读取正文。
+_DESKTOP_COMPLETIONS = """
 SELECT t.id, t.name, t.title, t.cwd, r.turn_id, r.status, r.completed_at
-FROM threads t JOIN history.thread_turns r ON r.thread_id = t.id
-WHERE {_DESKTOP_THREADS}
-  AND r.status IN ('completed', 'failed') AND r.completed_at >= :since
+FROM desktop t JOIN history.thread_turns r ON r.thread_id IN (t.id, t.history_id)
+WHERE r.status IN ('completed', 'failed') AND r.completed_at >= :since
 """
 
 
@@ -84,7 +113,7 @@ def desktop_rows(home, since, snippet_max, detail_max, conversation_key=None, ta
         window += " OR " + _ACTIVE
     try:
         with _desktop_db(home) as db:
-            turns = db.execute(_DESKTOP_TURNS.format(window=window), params).fetchall()
+            turns = db.execute(_desktop_threads(db) + _DESKTOP_TURNS.format(window=window), params).fetchall()
     except sqlite3.Error as error:
         if on_busy and getattr(error, 'sqlite_errorcode', 0) & 0xff in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
             on_busy()
@@ -145,7 +174,7 @@ def desktop_completions(home, since):
     数据库缺失、被占用或版本不兼容时抛 sqlite3.Error，调用方据此区分「查询失败」和「没有新回合」。
     """
     with _desktop_db(home) as db:
-        turns = db.execute(_DESKTOP_COMPLETIONS, {'since': since}).fetchall()
+        turns = db.execute(_desktop_threads(db) + _DESKTOP_COMPLETIONS, {'since': since}).fetchall()
     done = [{'thread_id': t['id'], 'turn_id': t['turn_id'], 'completed_at': int(t['completed_at']),
              'title': _thread_title(t['name'], t['title'], t['cwd']), 'failed': t['status'] == 'failed'}
             for t in turns]
