@@ -13,6 +13,7 @@ from hashlib import sha256
 
 from . import collect
 from .config import asr_provider
+from .progress import PROMPT_PHASES, attention_id
 from .replies import ReplyService
 
 LONG_POLL_SEC = 5
@@ -52,13 +53,15 @@ def _apply_live(row, live):
     current = row.get("turnId")
     if current and current != live["turnId"]:
         return
+    was_waiting = row["state"] == "waiting"
     row["state"] = live["state"]
+    if live["state"] != "idle":
+        row.update(err="", finishedAt=0)
     if live["state"] == "waiting":
         kind = live.get("kind") or "input"
         row["attentionKind"] = kind
-        row["progress"] = {"phase": {"approval": "需要你确认", "choice": "需要你选择",
-                                     "input": "需要你输入"}[kind], "startedAt": 0}
-    elif live["state"] == "idle":
+        row["progress"] = {"startedAt": 0, **(row.get("progress") or {}), "phase": PROMPT_PHASES[kind]}
+    elif live["state"] == "idle" or was_waiting:
         for key in ("progress", "attentionKind", "attentionId"):
             row.pop(key, None)
     outcome = live.get("outcome")
@@ -155,12 +158,31 @@ class BoardState:
         self._finished = 0.0
         self._snapshot = None
         self._last_desktop = {}
+        self._prompts = {}
         self._digest = None
         self._epoch = secrets.token_hex(8)
         self._revision = 0
         replies.subscribe(self.notify)
         if codex is not None:
             codex.set_notify(self.notify)
+
+    def _match_prompts(self, rows):
+        # 插件可能先于磁盘报告等待。replyRef 在状态或回合切换时更新，心跳不变。
+        # 采集器补齐同一请求的 ID 后沿用已通知的 ID；下一条不同的请求仍要提醒。
+        active = {}
+        for row in rows:
+            ref = row["reply"]["replyRef"]
+            if row["state"] != "waiting" or not ref:
+                continue
+            kind = row["attentionKind"]
+            key = (ref, kind)
+            scanned = row.get("attentionId")
+            previous, shown = self._prompts.get(key, (None, None))
+            if not shown or (scanned and previous and scanned != previous):
+                shown = scanned or attention_id(row["conversationKey"], f"{ref}:{kind}")
+            row["attentionId"] = shown
+            active[key] = (scanned or previous, shown)
+        self._prompts = active
 
     def refresh(self, max_age=0) -> Snapshot:
         """并发请求等同一轮扫描。插件变化优先于缓存，锁内不等待插件回调。"""
@@ -195,6 +217,8 @@ class BoardState:
                 self._codex.update(None if busy else targets)
             bindings, live = self._replies.board_state(_duplicates(rows))
             _decorate(rows, bindings, live)
+            if not error:
+                self._match_prompts(rows)
             if busy:
                 # SQLite 暂时被写事务占用，不能视为用户关闭会话。只短暂保留已加载行的只读正文。
                 error = "Codex 索引忙，正在重试"

@@ -13,6 +13,7 @@ private struct Status: Decodable {
 final class Notifier: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     private let center = UNUserNotificationCenter.current()
     @MainActor private lazy var dashboard = DashboardController()
+    private lazy var activation = DashboardActivation { [weak self] in self?.dashboard.reopen() }
     private var worker: Process?
     private var priorPID: pid_t?
     @MainActor private lazy var dshAttempts = DshAttempts()
@@ -22,11 +23,10 @@ final class Notifier: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // 手动打开先显示本机窗口，不等待通知权限、后台端口或首次安装。
         dashboard.refresh()
         let login = NSAppleEventManager.shared().currentAppleEvent?
             .paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == keyAELaunchedAsLogInItem
-        if !login && !CommandLine.arguments.contains("--test-latest") { dashboard.reopen() }
+        activation.launch(notification, login: login, testing: CommandLine.arguments.contains("--test-latest"))
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(previousExited(_:)),
             name: NSWorkspace.didTerminateApplicationNotification, object: nil)
         startNotifications()
@@ -81,8 +81,12 @@ final class Notifier: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        dashboard.reopen()
+        activation.reopen(from: NSAppleEventManager.shared().currentAppleEvent)
         return false
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        activation.didBecomeActive()
     }
 
     @MainActor private func readEvents(_ arguments: [String], attempt: Int? = nil) async {
@@ -136,11 +140,12 @@ final class Notifier: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler done: @escaping () -> Void) {
-        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
-              let target = response.notification.request.content.userInfo["target"] as? String,
-              let destination = Destination(target) else { done(); return }
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { done(); return }
+        let target = response.notification.request.content.userInfo["target"] as? String
         Task { @MainActor in
             defer { done() }
+            await activation.notificationClicked()
+            guard let target, let destination = Destination(target) else { return }
             switch destination {
             case .terminal(let source, let key):
                 await readEvents(["--focus-terminal", source, key])

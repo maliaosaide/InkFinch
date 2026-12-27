@@ -12,7 +12,7 @@ from pathlib import Path
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('swiftc') and
                      Path('/dev/console').stat().st_uid == os.getuid(), '需要 Mac 图形登录会话和 Swift')
 class MacWindowTests(unittest.TestCase):
-    def test_only_main_document_can_send_commands_and_reopen_reuses_one_window(self):
+    def test_notification_stays_hidden_and_manual_open_reuses_one_trusted_window(self):
         sources = Path(__file__).resolve().parents[2] / 'macos/Sources'
         with tempfile.TemporaryDirectory(prefix='墨雀 窗口 ') as temp:
             root = Path(temp)
@@ -42,7 +42,43 @@ app.setActivationPolicy(.accessory)
         calls.append(command.action.rawValue)
         return ["result": "ok"]
     }, closed: { closed += 1 })
-    host.show(.board)
+    var opens = 0
+    let activation = DashboardActivation { opens += 1; host.show(.board) }
+    let services = CommandLine.arguments.dropFirst().compactMap { pid_t($0) }
+    guard !services.isEmpty, let manualPID = ["com.apple.finder", "com.apple.dock"].compactMap({
+        NSRunningApplication.runningApplications(withBundleIdentifier: $0).first?.processIdentifier
+    }).first else { exit(16) }
+    let manual = Notification(name: NSApplication.didFinishLaunchingNotification,
+                              userInfo: [NSApplication.launchIsDefaultUserInfoKey: true])
+    let notice = Notification(name: NSApplication.didFinishLaunchingNotification,
+                              userInfo: [NSApplication.launchUserNotificationUserInfoKey: "test",
+                                         NSApplication.launchIsDefaultUserInfoKey: true])
+    activation.launch(notice, login: false, testing: false)
+    activation.launch(Notification(name: NSApplication.didFinishLaunchingNotification,
+                                   userInfo: [NSApplication.launchIsDefaultUserInfoKey: false]),
+                      login: false, testing: false)
+    activation.launch(manual, login: true, testing: false)
+    activation.launch(manual, login: false, testing: true)
+    activation.reopen(from: nil)
+    activation.reopen(senderPID: nil)
+    activation.reopen(senderPID: ProcessInfo.processInfo.processIdentifier)
+    guard opens == 0, app.activationPolicy() == .accessory, calls.isEmpty else { exit(12) }
+
+    // 真实的通知进程 PID，两种顺序的间隔都超过旧实现的等待时间。
+    for pid in services { activation.reopen(senderPID: pid) }
+    try await Task.sleep(for: .milliseconds(300))
+    guard opens == 0 else { exit(17) }
+    await activation.notificationClicked()
+    activation.launch(manual, login: false, testing: false)
+    let click = Task { @MainActor in await activation.notificationClicked() }
+    try await Task.sleep(for: .milliseconds(400))
+    for pid in services { activation.reopen(senderPID: pid) }
+    await click.value
+    try await Task.sleep(for: .milliseconds(250))
+    guard opens == 0, app.activationPolicy() == .accessory, calls.isEmpty else { exit(13) }
+
+    let coldStart = DashboardActivation { host.show(.board) }
+    coldStart.launch(manual, login: false, testing: false)
     guard app.activationPolicy() == .regular else { exit(9) }
     guard let win = app.windows.first(where: { $0.contentView is WKWebView }),
           let view = win.contentView as? WKWebView else { exit(1) }
@@ -58,8 +94,22 @@ app.setActivationPolicy(.accessory)
     guard app.activationPolicy() == .regular else { exit(10) }
     for _ in 0..<30 where view.url?.fragment != "settings" { try await Task.sleep(nanoseconds: 50_000_000) }
     guard view.url?.fragment == "settings", calls == ["snapshot"] else { exit(4) }
+    let first = Task { @MainActor in await activation.notificationClicked() }
+    let second = Task { @MainActor in await activation.notificationClicked() }
+    try await Task.sleep(for: .milliseconds(50))
+    for pid in services { activation.reopen(senderPID: pid) }
+    activation.didBecomeActive()
+    await first.value
+    await second.value
+    guard opens == 0, view.url?.fragment == "settings", closed == 0 else { exit(14) }
     win.performClose(nil)
     guard closed == 1, app.activationPolicy() == .accessory else { exit(5) }
+    // 通知还在等待系统激活时，手动打开也不能被吞掉。
+    let last = Task { @MainActor in await activation.notificationClicked() }
+    try await Task.sleep(for: .milliseconds(50))
+    activation.reopen(senderPID: manualPID)
+    await last.value
+    guard opens == 1, app.activationPolicy() == .regular else { exit(15) }
     host.show(.phone)
     guard app.activationPolicy() == .regular else { exit(11) }
     let open = app.windows.filter { $0.isVisible && $0.contentView is WKWebView }
@@ -81,6 +131,9 @@ app.run()
                            check=True, timeout=45)
             binary = root / 'check'
             subprocess.run([*compiler, '-I', root, '-L', root, '-lNotificationCore',
-                            *(sources / 'InkFinch' / f'{file}.swift' for file in ('MenuModel', 'Worker', 'ServerWindow')),
+                            *(sources / 'InkFinch' / f'{file}.swift' for file in
+                              ('MenuModel', 'Worker', 'ServerWindow', 'DashboardActivation')),
                             root / 'main.swift', '-o', binary], check=True, timeout=60)
-            subprocess.run([binary], check=True, timeout=18)
+            services = subprocess.check_output(
+                ['pgrep', '-u', str(os.getuid()), '-x', 'usernoted|NotificationCenter'], text=True).split()
+            subprocess.run([binary, *services], check=True, timeout=18)

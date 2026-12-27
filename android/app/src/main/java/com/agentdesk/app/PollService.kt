@@ -18,7 +18,6 @@ class PollService : Service() {
     private var thread: Thread? = null
     @Volatile private var connected = true
     private val turnAlerts = TurnAlerts()
-    private var lastPoll = 0L
 
     companion object {
         private const val CH_STATUS = "agentdesk_status"
@@ -37,6 +36,8 @@ class PollService : Service() {
         createChannels()
         // 服务重建时接管仍在通知栏的请求，既不重响，也能在处理后撤下。
         for (n in getSystemService(NotificationManager::class.java).activeNotifications) {
+            // 进程重启会重置 nextId；复用仍在通知栏的 ID 会覆盖原会话的完成提醒。
+            if (n.tag == null && n.id >= nextId) nextId = n.id + 1
             val tag = n.tag ?: continue
             if (n.id == PROMPT_ID && tag.startsWith(PROMPT_TAG)) {
                 turnAlerts.observePrompt(tag.removePrefix(PROMPT_TAG))
@@ -137,7 +138,7 @@ class PollService : Service() {
             val err = r.optString("err")
             val turnId = r.optString("turnId")
             val notify = if (turnId.isNotEmpty()) {
-                turnAlerts.record(id, turnId, busy, r.optLong("finishedAt"), lastPoll)
+                turnAlerts.record(id, turnId, busy, r.optLong("finishedAt"))
             } else {
                 turnAlerts.recordState(id, busy, err)
             }
@@ -148,10 +149,9 @@ class PollService : Service() {
         }
         // 只用完整、成功的轮询解除提醒。断网不能被当成“用户已回答”。
         val manager = getSystemService(NotificationManager::class.java)
-        for (id in turnAlerts.resolvedPrompts(activePrompts)) {
+        for (id in turnAlerts.finishPoll(activePrompts, json)) {
             manager.cancel(PROMPT_TAG + id, PROMPT_ID)
         }
-        lastPoll = json.optLong("serverTime")
         return nextMs
     }
 

@@ -54,6 +54,30 @@ class SharedBoardTests(unittest.TestCase):
         restarted = voice.BoardState(self.replies)
         self.assertNotEqual(previous, restarted.refresh().revision)
 
+    def test_live_prompt_reaches_phone_before_scan_and_clears_when_work_resumes(self):
+        lease = self.replies.register({'tool': 'claude', 'sessionId': 'private-session',
+                                       'turnId': 'private-turn', 'idle': False})
+
+        def report(state, **extra):
+            self.replies.report({**lease, 'turnId': 'private-turn', 'state': state, **extra})
+            return self.phone.get('/v1/board').json()['rows'][0]
+
+        first = report('waiting', kind='approval')
+        self.assertRegex(first.get('attentionId', ''), r'^[0-9a-f]{32}$')
+        self.assertEqual(report('waiting', kind='approval')['attentionId'], first['attentionId'])
+        # 采集层晚一步看到同一问题。恢复运行的插件状态应当撤掉旧问题和旧阶段。
+        self.scan.return_value[0].update(state='waiting', attentionId='a' * 32, attentionKind='approval',
+                                         progress={'phase': '需要你确认', 'startedAt': 0})
+        self.assertEqual(report('waiting', kind='approval')['attentionId'], first['attentionId'])
+        self.scan.return_value[0]['attentionId'] = 'b' * 32
+        self.assertEqual(report('waiting', kind='approval')['attentionId'], 'b' * 32)
+        resumed = report('running')
+        self.assertNotIn('attentionId', resumed)
+        self.assertNotIn('attentionKind', resumed)
+        self.assertNotEqual(resumed.get('progress', {}).get('phase'), '需要你确认')
+        self.scan.return_value[0] = dict(id='claude:123:456', kind='CC', state='running', conversationKey=self.key)
+        self.assertNotEqual(report('waiting', kind='approval')['attentionId'], first['attentionId'])
+
     def test_empty_board_and_scan_failure_are_distinct(self):
         self.scan.return_value = []
         previous = self.phone.get('/v1/board').json()

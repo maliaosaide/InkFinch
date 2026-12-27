@@ -4,7 +4,11 @@ import re
 from hashlib import sha256
 
 
-_PHASES = {'choice': '需要你选择', 'approval': '需要你确认', 'input': '需要你输入'}
+PROMPT_PHASES = {'choice': '需要你选择', 'approval': '需要你确认', 'input': '需要你输入'}
+
+
+def attention_id(scope, request):
+    return sha256(f'{scope}\0{request}'.encode()).hexdigest()[:32]
 
 
 def activity(started=0, phase='正在处理任务', *, tool='', completed=None, prompt=None):
@@ -18,7 +22,6 @@ def activity(started=0, phase='正在处理任务', *, tool='', completed=None, 
     fields = {'progress': progress}
     if prompt:
         kind, scope, request = prompt
-        progress['phase'] = _PHASES[kind]
-        digest = sha256(f'{scope}\0{request}'.encode()).hexdigest()[:32]
-        fields.update(state='waiting', attentionKind=kind, attentionId=digest, finishedAt=0)
+        progress['phase'] = PROMPT_PHASES[kind]
+        fields.update(state='waiting', attentionKind=kind, attentionId=attention_id(scope, request), finishedAt=0)
     return fields
